@@ -1,4 +1,14 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
+const DEPLOYED_API =
+  "https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com";
+
+function apiBase(): string {
+  const fromEnv = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+  if (import.meta.env.PROD) return DEPLOYED_API;
+  return "/api";
+}
+
+const API_BASE = apiBase();
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

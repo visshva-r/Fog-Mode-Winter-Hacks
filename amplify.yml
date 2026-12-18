@@ -8,6 +8,7 @@ applications:
             - npm ci
         build:
           commands:
+            - export VITE_API_URL="${VITE_API_URL:-https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com}"
             - npm run build
       artifacts:
         baseDirectory: dist
