@@ -207,7 +207,16 @@ export default function App() {
         </section>
       )}
 
-      {status && <p className="text-sm text-slate-500 mt-6">{status}</p>}
+      {status && (
+        <p
+          className={`text-sm mt-6 ${
+            trip ? "text-slate-500" : "text-amber-200 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2"
+          }`}
+          role="status"
+        >
+          {status}
+        </p>
+      )}
     </div>
   );
 }
