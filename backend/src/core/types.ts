@@ -1,0 +1,78 @@
+/** Connection risk state for hysteresis alerts */
+export type ConnectionState = "SAFE" | "WATCH" | "AT_RISK" | "MISSED";
+
+export type TravellerProfile = {
+  heavyLuggage: boolean;
+  elderlyOrKids: boolean;
+};
+
+export type LegPlan = {
+  trainNo: string;
+  trainName?: string;
+  fromStation: string;
+  toStation: string;
+  scheduledDepartureMinutes: number; // minutes from midnight on journey day
+  scheduledArrivalMinutes: number;
+  platform?: string;
+};
+
+export type StationTransferProfile = {
+  code: string;
+  name: string;
+  baseTransferMinutes: number;
+  worstCaseTransferMinutes: number;
+};
+
+/** Live or replay snapshot for one train run */
+export type TrainRunSnapshot = {
+  trainNo: string;
+  delayMinutes: number;
+  reportAgeMinutes: number;
+  lastUpdateIso?: string;
+  platform?: string;
+  cancelled?: boolean;
+};
+
+export type RiskInput = {
+  leg1: LegPlan;
+  leg2: LegPlan;
+  leg1Status: TrainRunSnapshot;
+  leg2Status: TrainRunSnapshot;
+  transfer: StationTransferProfile;
+  traveller: TravellerProfile;
+  scheduledGapMinutes: number; // leg1 sched arr -> leg2 sched dep at transfer
+};
+
+export type RiskResult = {
+  connectionProbability: number; // 0-1
+  expectedBufferMinutes: number;
+  transferMinutesUsed: number;
+  uncertaintyMinutes: number;
+  leg1ArrivalWindow: { earliest: number; latest: number };
+  leg2DepartureWindow: { earliest: number; latest: number };
+};
+
+export type AlertPolicyInput = {
+  previousState: ConnectionState;
+  consecutiveAtRisk: number;
+  consecutiveWatch: number;
+  risk: RiskResult;
+  leg1Status: TrainRunSnapshot;
+  leg2Status: TrainRunSnapshot;
+};
+
+export type AlertDecision = {
+  state: ConnectionState;
+  shouldNotify: boolean;
+  reason: string;
+  consecutiveAtRisk: number;
+  consecutiveWatch: number;
+};
+
+export type AlternativeTrain = {
+  trainNo: string;
+  trainName: string;
+  departureMinutes: number;
+  arrivalAtDestinationMinutes: number;
+  catchProbability: number;
+};

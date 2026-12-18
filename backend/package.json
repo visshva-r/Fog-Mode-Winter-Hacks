@@ -1,0 +1,28 @@
+{
+  "name": "fogmode-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc",
+    "dev:local": "tsx src/local/devServer.ts",
+    "bundle:api": "esbuild src/handlers/api.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/handlers/api.mjs --external:@aws-sdk/*",
+    "bundle:evaluator": "esbuild src/handlers/evaluator.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/handlers/evaluator.mjs --external:@aws-sdk/*",
+    "bundle:telegram": "esbuild src/handlers/telegramWebhook.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/handlers/telegramWebhook.mjs --external:@aws-sdk/*"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.758.0",
+    "@aws-sdk/lib-dynamodb": "^3.758.0",
+    "@aws-sdk/client-sns": "^3.758.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.147",
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

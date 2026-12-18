@@ -1,0 +1,34 @@
+[
+  {
+    "trainNo": "12005",
+    "trainName": "Shatabdi Lucknow NDLS",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "departureMinutes": 870,
+    "arrivalMinutes": 990
+  },
+  {
+    "trainNo": "12011",
+    "trainName": "Kalka Shatabdi",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "departureMinutes": 915,
+    "arrivalMinutes": 1035
+  },
+  {
+    "trainNo": "12045",
+    "trainName": "Shatabdi NDLS Chandigarh",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "departureMinutes": 960,
+    "arrivalMinutes": 1080
+  },
+  {
+    "trainNo": "12231",
+    "trainName": "Lucknow Chandigarh Express",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "departureMinutes": 1020,
+    "arrivalMinutes": 1180
+  }
+]

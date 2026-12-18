@@ -1,0 +1,20 @@
+[
+  {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "baseTransferMinutes": 14,
+    "worstCaseTransferMinutes": 26
+  },
+  {
+    "code": "CNB",
+    "name": "Kanpur Central",
+    "baseTransferMinutes": 10,
+    "worstCaseTransferMinutes": 18
+  },
+  {
+    "code": "LKO",
+    "name": "Lucknow Charbagh",
+    "baseTransferMinutes": 12,
+    "worstCaseTransferMinutes": 20
+  }
+]
