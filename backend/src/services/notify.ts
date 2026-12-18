@@ -33,6 +33,7 @@ export async function publishConnectionAlert(payload: NotifyPayload): Promise<vo
 
 export async function sendTelegramAlert(
   chatId: string,
+  tripId: string,
   text: string,
   alternatives: AlternativeTrain[]
 ): Promise<void> {
@@ -45,7 +46,7 @@ export async function sendTelegramAlert(
           inline_keyboard: alternatives.slice(0, 3).map((a) => [
             {
               text: `Switch to ${a.trainNo}`,
-              callback_data: `sw:${a.trainNo}`,
+              callback_data: `sw:${tripId}:${a.trainNo}`,
             },
           ]),
         }

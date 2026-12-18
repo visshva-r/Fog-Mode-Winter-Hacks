@@ -30,6 +30,7 @@ export async function runEvaluationForTrip(trip: TripRecord) {
         : "";
       await sendTelegramAlert(
         updated.telegramChatId,
+        updated.tripId,
         `${result.alert.reason} (${probability}% make it).${altText}`,
         result.alternatives
       );

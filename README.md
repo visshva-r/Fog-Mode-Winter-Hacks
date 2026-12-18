@@ -2,13 +2,17 @@
 
 Winter connection guardian for two-leg train journeys in India's fog season. Estimates whether you will make your connection under patchy running-status updates, alerts only when risk escalates, and suggests the next workable train.
 
-## Stack (planned)
+**Live demo:** https://fog-mode-winter-hacks.amplify.app  
+**API:** https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com
 
-- **AWS:** API Gateway, Lambda, DynamoDB, EventBridge Scheduler, SNS, Amplify Hosting
+## Stack
+
+- **AWS:** API Gateway (HTTP), Lambda, DynamoDB, EventBridge, SNS, Amplify Hosting
 - **Region:** `ap-south-1`
-- **No Bedrock** (deterministic risk engine + optional live rail API)
+- **Alerts:** SNS email + Telegram (inline “switch train” buttons)
+- **No Bedrock** — deterministic risk engine + replay (and optional live rail API)
 
-## Local dev (offline / train)
+## Local dev
 
 Terminal 1:
 
@@ -27,25 +31,37 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 — the UI proxies API calls to port 8787.
+Open http://localhost:5173 — Vite proxies `/api` to port 8787.
 
-API: `POST /trips`, `POST /trips/:id/evaluate`, `POST /replay/reset`
-
-## AWS deploy (when online + logged in)
+## AWS backend (CDK)
 
 ```bash
 aws login
-aws sts get-caller-identity
 cd infra
 npm install
-npx cdk bootstrap aws://ACCOUNT_ID/ap-south-1
-# optional: pass alert email for SNS
-npx cdk deploy -c alertEmail=you@example.com
+npm run build
+npx cdk deploy -c alertEmail=you@example.com -c telegramBotToken=YOUR_BOT_TOKEN
 ```
 
-Set Lambda env for production: `TELEGRAM_BOT_TOKEN`, `RAILCORE_API_KEY` (Console or CDK follow-up).
+Confirm the SNS subscription email. Copy **TelegramWebhookUrl** from stack outputs, then register it with Telegram (or use `scripts/set-telegram-webhook.ps1`).
 
-Host the `web/dist` folder on **Amplify Hosting** (connect GitHub repo, build command `cd web && npm run build`).
+Amplify env: `VITE_API_URL` = CDK **ApiUrl** (no trailing slash).
+
+## Telegram (2 minutes)
+
+1. [@BotFather](https://t.me/BotFather) → `/newbot` → copy token.
+2. Redeploy CDK with `-c telegramBotToken=...` **or** set `TELEGRAM_BOT_TOKEN` on **ApiHandler**, **EvaluatorHandler**, and **TelegramWebhook** in Lambda console.
+3. Set webhook (PowerShell):
+
+```powershell
+cd scripts
+.\set-telegram-webhook.ps1 -BotToken "YOUR_TOKEN"
+```
+
+4. Message your bot **`/start`** — it replies with your **chat id**.
+5. Paste chat id on the live app → **Start monitoring**.
+
+When connection risk escalates (WATCH / AT_RISK), you get SNS email and a Telegram message with alternative trains.
 
 ## Hackathon
 

@@ -36,9 +36,20 @@ export class FogModeStack extends cdk.Stack {
     const backendDir = path.join(__dirname, "..", "..", "..", "backend");
     const depsLockFilePath = path.join(backendDir, "package-lock.json");
 
+    const telegramBotToken =
+      (this.node.tryGetContext("telegramBotToken") as string | undefined) ??
+      process.env.TELEGRAM_BOT_TOKEN ??
+      "";
+    const telegramWebhookSecret =
+      (this.node.tryGetContext("telegramWebhookSecret") as string | undefined) ??
+      process.env.TELEGRAM_WEBHOOK_SECRET ??
+      "";
+
     const commonEnv = {
       FOGMODE_TABLE: table.tableName,
       ALERT_TOPIC_ARN: alertTopic.topicArn,
+      TELEGRAM_BOT_TOKEN: telegramBotToken,
+      TELEGRAM_WEBHOOK_SECRET: telegramWebhookSecret,
     };
 
     const nodeBundling = {
@@ -79,11 +90,7 @@ export class FogModeStack extends cdk.Stack {
       memorySize: 256,
       depsLockFilePath,
       projectRoot: backendDir,
-      environment: {
-        ...commonEnv,
-        TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN ?? "",
-        TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET ?? "",
-      },
+      environment: commonEnv,
       bundling: nodeBundling,
     });
 
@@ -126,7 +133,13 @@ export class FogModeStack extends cdk.Stack {
       targets: [new targets.LambdaFunction(evalFn)],
     });
 
+    const webhookBase = `${httpApi.apiEndpoint}/telegram/webhook`;
+    const webhookUrl = telegramWebhookSecret
+      ? `${webhookBase}?secret=${telegramWebhookSecret}`
+      : webhookBase;
+
     new cdk.CfnOutput(this, "ApiUrl", { value: httpApi.apiEndpoint });
+    new cdk.CfnOutput(this, "TelegramWebhookUrl", { value: webhookUrl });
     new cdk.CfnOutput(this, "AlertTopicArn", { value: alertTopic.topicArn });
     new cdk.CfnOutput(this, "TableName", { value: table.tableName });
   }

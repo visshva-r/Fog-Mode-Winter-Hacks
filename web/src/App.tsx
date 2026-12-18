@@ -51,6 +51,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [heavyLuggage, setHeavyLuggage] = useState(false);
   const [elderlyOrKids, setElderlyOrKids] = useState(false);
+  const [telegramChatId, setTelegramChatId] = useState("");
 
   const startTrip = async () => {
     setLoading(true);
@@ -62,6 +63,9 @@ export default function App() {
         leg2: defaultLeg2,
         traveller: { heavyLuggage, elderlyOrKids },
         provider: "replay",
+        ...(telegramChatId.trim()
+          ? { telegramChatId: telegramChatId.trim() }
+          : {}),
       });
       setTrip(t);
       setStatus("Trip started. Use Evaluate or auto tick.");
@@ -126,6 +130,17 @@ export default function App() {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={elderlyOrKids} onChange={(e) => setElderlyOrKids(e.target.checked)} />
             Elderly or kids with me
+          </label>
+          <label className="block text-sm space-y-1">
+            <span className="text-slate-400">Telegram chat id (optional)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Message your bot /start to get this"
+              value={telegramChatId}
+              onChange={(e) => setTelegramChatId(e.target.value)}
+              className="w-full rounded-lg border border-fog-border bg-fog-bg px-3 py-2 text-slate-100 placeholder:text-slate-600"
+            />
           </label>
           <button
             type="button"
