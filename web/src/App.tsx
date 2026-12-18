@@ -225,7 +225,9 @@ export default function App() {
                 </div>
               </div>
             )}
-            <p className="text-xs text-amber-200/80 mt-4">Replay mode · accelerated fog scenario</p>
+            <p className="text-xs text-amber-200/80 mt-4">
+              Replay mode · 60× fog scenario (~2 min to peak risk)
+            </p>
           </div>
 
           {alternatives.length > 0 && (
