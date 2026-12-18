@@ -57,30 +57,32 @@ export function evaluateConnectionRisk(input: RiskInput): RiskResult {
   const adjustedBuffer =
     scheduledGapMinutes + leg2Delay - leg1Delay - transferMin;
 
+  const leg1LatePenalty =
+    leg1ArrivalWindow.latest - input.leg1.scheduledArrivalMinutes;
+  const leg2EarlyRisk =
+    leg2DepartureWindow.earliest - input.leg2.scheduledDepartureMinutes;
+
   const worstBuffer =
-    scheduledGapMinutes -
-    (leg1ArrivalWindow.latest - input.leg1.scheduledArrivalMinutes) -
-    (leg2DepartureWindow.earliest - input.leg2.scheduledDepartureMinutes) -
-    transferMin;
+    scheduledGapMinutes + leg2EarlyRisk - leg1LatePenalty - transferMin;
+
+  const leg1EarlyBonus =
+    leg1ArrivalWindow.earliest - input.leg1.scheduledArrivalMinutes;
+  const leg2LateSlack =
+    leg2DepartureWindow.latest - input.leg2.scheduledDepartureMinutes;
 
   const bestBuffer =
-    scheduledGapMinutes -
-    (leg1ArrivalWindow.earliest - input.leg1.scheduledArrivalMinutes) -
-    (leg2DepartureWindow.latest - input.leg2.scheduledDepartureMinutes) -
-    transferMin;
+    scheduledGapMinutes + leg2LateSlack - leg1EarlyBonus - transferMin;
 
   let connectionProbability: number;
   if (leg1Status.cancelled || leg2Status.cancelled) {
     connectionProbability = 0.02;
-  } else if (worstBuffer < -5) {
-    connectionProbability = 0.08;
-  } else if (bestBuffer > 10) {
-    connectionProbability = 0.92;
   } else {
-    const mid = (worstBuffer + bestBuffer) / 2;
-    const spread = Math.max(8, bestBuffer - worstBuffer);
-    const z = mid / spread;
-    connectionProbability = 1 / (1 + Math.exp(-z * 2));
+    const intervalMid = (worstBuffer + bestBuffer) / 2;
+    const blendedBuffer = adjustedBuffer * 0.55 + intervalMid * 0.45;
+    const pessimisticBuffer = blendedBuffer - uncertaintyMinutes * 0.45;
+    const spread = 10 + uncertaintyMinutes * 0.28;
+    const z = pessimisticBuffer / spread;
+    connectionProbability = 1 / (1 + Math.exp(-z * 1.35));
     connectionProbability = Math.min(0.98, Math.max(0.02, connectionProbability));
   }
 

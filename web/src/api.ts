@@ -46,6 +46,7 @@ export async function evaluateTrip(tripId: string) {
     trip: Trip;
     probability: number;
     bufferMinutes: number;
+    uncertaintyMinutes: number;
     transferMinutes: number;
     alert: { state: string; shouldNotify: boolean; reason: string };
     leg1: { delayMinutes: number; reportAgeMinutes: number };
@@ -59,6 +60,13 @@ export async function evaluateTrip(tripId: string) {
   }>(`/trips/${tripId}/evaluate`, { method: "POST" });
 }
 
-export async function resetReplay() {
-  return request<{ reset: boolean }>("/replay/reset", { method: "POST" });
+export async function resetReplay(tripId: string) {
+  return request<{ reset: boolean }>("/replay/reset", {
+    method: "POST",
+    body: JSON.stringify({ tripId }),
+  });
+}
+
+export async function stopMonitoring(tripId: string) {
+  return request<{ trip: Trip }>(`/trips/${tripId}/stop`, { method: "POST" });
 }

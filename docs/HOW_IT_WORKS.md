@@ -1,10 +1,24 @@
-# How Fog Mode works (for judges and interviews)
+# How Fog Mode works
 
-1. You plan two train legs that share a transfer station (example: Lucknow → New Delhi → Chandigarh).
-2. Every minute, **EventBridge** triggers an **evaluator Lambda** that fetches running status for both trains (live API or deterministic fog replay).
-3. The **risk engine** estimates the chance you make the connection: both trains can be delayed, transfer time depends on platform and your profile, and stale reports widen uncertainty.
-4. An **alert policy** uses SAFE / WATCH / AT_RISK / MISSED with hysteresis so you are not spammed on one noisy reading.
-5. When risk escalates, **SNS** fans out to email and a **Telegram** notifier; you can tap "switch train" on Telegram, which hits the API webhook and updates the trip in **DynamoDB**.
-6. The web app reads the same API so phone and browser stay in sync.
+Fog Mode estimates whether you will make a **two-leg train connection** when running-status updates are **delayed or incomplete** (common in North India winter fog).
 
-Fill this in your own words before submit.
+## Data flow
+
+1. **Trip** (leg1 + leg2 + traveller profile) is stored in **DynamoDB**.
+2. **EventBridge** invokes the evaluator Lambda every minute; the web UI can also call **evaluate** on demand.
+3. A **provider** supplies delay + report age per train (`replay` uses a timed fog scenario; `live` uses an external API when configured).
+4. The **risk engine** combines scheduled gap, delays, transfer time (luggage/elderly/platform unknown), and **staleness** into an arrival/departure window and a **connection probability**.
+5. **Alert policy** applies **hysteresis** (WATCH / AT_RISK / MISSED) so we do not spam on one noisy reading.
+6. On escalation, **SNS email** and **Telegram** (with switch-train buttons) fire. Switching updates leg2 from **timetable.json** in DynamoDB.
+
+## Replay clock
+
+Each trip stores **`replayStartedAtMs`** in DynamoDB, so API and EventBridge share one fog timeline **per trip** (new “Start monitoring” does not reset other trips).
+
+## Why not Bedrock?
+
+Connection risk needs **repeatable math**, staleness rules, and auditability. A small deterministic model plus explicit state machine is easier to test (`npm test` in `backend`) and to explain in a demo.
+
+## AI tools
+
+Architecture and implementation were built with **Cursor** (Composer / agent mode); this document is in the author’s own words for submission.

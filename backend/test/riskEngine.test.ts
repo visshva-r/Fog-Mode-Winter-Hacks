@@ -45,6 +45,41 @@ describe("evaluateConnectionRisk", () => {
     expect(r.connectionProbability).toBeLessThan(0.4);
   });
 
+  it("probability aligns with positive buffer (no 8% cliff with +20 min buffer)", () => {
+    const r = evaluateConnectionRisk({
+      ...baseInput,
+      leg1Status: { trainNo: "12303", delayMinutes: 40, reportAgeMinutes: 10 },
+      leg2Status: { trainNo: "12005", delayMinutes: 35, reportAgeMinutes: 8 },
+    });
+    expect(r.expectedBufferMinutes).toBeGreaterThan(15);
+    expect(r.connectionProbability).toBeGreaterThan(0.25);
+  });
+
+  it("fog-day peak frame: positive buffer stays above cliff (not 8%)", () => {
+    const r = evaluateConnectionRisk({
+      ...baseInput,
+      leg1Status: { trainNo: "12303", delayMinutes: 92, reportAgeMinutes: 35 },
+      leg2Status: { trainNo: "12005", delayMinutes: 45, reportAgeMinutes: 14 },
+    });
+    expect(r.expectedBufferMinutes).toBeGreaterThan(10);
+    expect(r.connectionProbability).toBeGreaterThan(0.2);
+    expect(r.connectionProbability).toBeLessThan(0.85);
+  });
+
+  it("smooth decay: worse delays never increase probability", () => {
+    const mild = evaluateConnectionRisk({
+      ...baseInput,
+      leg1Status: { trainNo: "12303", delayMinutes: 42, reportAgeMinutes: 8 },
+      leg2Status: { trainNo: "12005", delayMinutes: 12, reportAgeMinutes: 7 },
+    });
+    const severe = evaluateConnectionRisk({
+      ...baseInput,
+      leg1Status: { trainNo: "12303", delayMinutes: 78, reportAgeMinutes: 22 },
+      leg2Status: { trainNo: "12005", delayMinutes: 38, reportAgeMinutes: 9 },
+    });
+    expect(severe.connectionProbability).toBeLessThan(mild.connectionProbability);
+  });
+
   it("recovers partially when leg2 is also delayed", () => {
     const badLeg1 = evaluateConnectionRisk({
       ...baseInput,
@@ -59,7 +94,7 @@ describe("evaluateConnectionRisk", () => {
     expect(bothLate.expectedBufferMinutes).toBeGreaterThan(
       badLeg1.expectedBufferMinutes
     );
-    expect(bothLate.connectionProbability).toBeGreaterThanOrEqual(
+    expect(bothLate.connectionProbability).toBeGreaterThan(
       badLeg1.connectionProbability
     );
   });

@@ -4,5 +4,9 @@ export type ProviderMode = "replay" | "live";
 
 export interface TrainStatusProvider {
   readonly mode: ProviderMode;
-  getRunStatus(trainNo: string, journeyDateIso: string): Promise<TrainRunSnapshot>;
+  getRunStatus(
+    trainNo: string,
+    journeyDateIso: string,
+    replayAnchorMs?: number
+  ): Promise<TrainRunSnapshot>;
 }

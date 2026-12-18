@@ -5,12 +5,14 @@ import {
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
-  QueryCommand,
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { TripRecord } from "../services/tripEvaluator.js";
 
 const memory = new Map<string, TripRecord>();
+
+/** Only evaluate trips created within this window (stops orphan EventBridge spam). */
+const MAX_MONITORING_AGE_MS = 3 * 60 * 60 * 1000;
 
 function tableName(): string {
   return process.env.FOGMODE_TABLE ?? "fogmode";
@@ -71,7 +73,15 @@ export async function getTrip(tripId: string): Promise<TripRecord | null> {
 
 export async function listActiveTrips(): Promise<TripRecord[]> {
   if (useMemory()) {
-    return [...memory.values()].filter((t) => t.monitoringActive);
+    const cutoff = Date.now() - MAX_MONITORING_AGE_MS;
+    return [...memory.values()].filter((t) => {
+      const created = Date.parse(t.createdAt);
+      return (
+        t.monitoringActive &&
+        Number.isFinite(created) &&
+        created >= cutoff
+      );
+    });
   }
   const res = await getDoc().send(
     new ScanCommand({
@@ -83,9 +93,14 @@ export async function listActiveTrips(): Promise<TripRecord[]> {
       },
     })
   );
-  return (res.Items ?? []).map((item) => {
+  const trips = (res.Items ?? []).map((item) => {
     const { pk: _p, sk: _s, ...trip } = item;
     return trip as TripRecord;
+  });
+  const cutoff = Date.now() - MAX_MONITORING_AGE_MS;
+  return trips.filter((t) => {
+    const created = Date.parse(t.createdAt);
+    return Number.isFinite(created) && created >= cutoff;
   });
 }
 

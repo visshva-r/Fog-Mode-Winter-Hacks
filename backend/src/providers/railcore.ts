@@ -8,7 +8,8 @@ export class RailCoreProvider implements TrainStatusProvider {
 
   async getRunStatus(
     trainNo: string,
-    journeyDateIso: string
+    journeyDateIso: string,
+    _replayAnchorMs?: number
   ): Promise<TrainRunSnapshot> {
     if (!this.apiKey) {
       throw new Error("RAILCORE_API_KEY not set");

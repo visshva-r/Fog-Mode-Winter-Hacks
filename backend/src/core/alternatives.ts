@@ -29,11 +29,10 @@ export function rankAlternatives(
   );
 
   return candidates
-    .slice(0, 20)
     .map((t) => {
       const slack =
         t.departureMinutes -
-        (earliestDepartureMinutes + transferMinutes + leg1DelayMinutes * 0.3);
+        (earliestDepartureMinutes + transferMinutes);
       const catchProbability =
         slack > 25 ? 0.85 : slack > 10 ? 0.55 : slack > 0 ? 0.25 : 0.08;
       return {

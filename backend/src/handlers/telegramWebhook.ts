@@ -3,6 +3,7 @@ import type {
   APIGatewayProxyResultV2,
 } from "aws-lambda";
 import { json, parseBody } from "../http/response.js";
+import { leg2PlanFromTimetable } from "../services/leg2FromTimetable.js";
 import { getTrip, saveTrip } from "../store/tripStore.js";
 
 type TelegramUpdate = {
@@ -53,9 +54,21 @@ export async function handler(
         parsed.tripId || event.queryStringParameters?.tripId || "";
       if (tripId) {
         const trip = await getTrip(tripId);
-        if (trip) {
+        if (
+          trip &&
+          (!trip.telegramChatId ||
+            String(chatId) === String(trip.telegramChatId))
+        ) {
           trip.switchedLeg2TrainNo = parsed.trainNo;
-          trip.leg2 = { ...trip.leg2, trainNo: parsed.trainNo };
+          const repl = leg2PlanFromTimetable(
+            parsed.trainNo,
+            trip.leg2.fromStation,
+            trip.leg2.toStation
+          );
+          trip.leg2 = repl ?? { ...trip.leg2, trainNo: parsed.trainNo };
+          trip.state = "WATCH";
+          trip.consecutiveAtRisk = 0;
+          trip.consecutiveWatch = 0;
           await saveTrip(trip);
         }
       }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createTrip,
   evaluateTrip,
-  resetReplay,
+  stopMonitoring,
   type Trip,
 } from "./api";
 
@@ -44,6 +44,7 @@ export default function App() {
   const [probability, setProbability] = useState<number | null>(null);
   const [buffer, setBuffer] = useState<number | null>(null);
   const [delays, setDelays] = useState<{ l1: number; l2: number; r1: number; r2: number } | null>(null);
+  const [uncertainty, setUncertainty] = useState<number | null>(null);
   const [alternatives, setAlternatives] = useState<
     { trainNo: string; trainName: string; departure: string; catchProbability: number }[]
   >([]);
@@ -57,7 +58,6 @@ export default function App() {
     setLoading(true);
     setStatus("Creating trip...");
     try {
-      await resetReplay();
       const { trip: t } = await createTrip({
         leg1: defaultLeg1,
         leg2: defaultLeg2,
@@ -77,7 +77,7 @@ export default function App() {
   };
 
   const tick = useCallback(async () => {
-    if (!trip) return;
+    if (!trip || loading) return;
     setLoading(true);
     try {
       const res = await evaluateTrip(trip.tripId);
@@ -91,13 +91,33 @@ export default function App() {
         r2: res.leg2.reportAgeMinutes,
       });
       setAlternatives(res.alternatives);
+      setUncertainty(res.uncertaintyMinutes);
       setStatus(res.alert.reason);
     } catch (e) {
       setStatus((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [trip]);
+  }, [trip, loading]);
+
+  const stopTrip = async () => {
+    if (!trip) return;
+    setLoading(true);
+    try {
+      await stopMonitoring(trip.tripId);
+      setTrip(null);
+      setProbability(null);
+      setBuffer(null);
+      setUncertainty(null);
+      setDelays(null);
+      setAlternatives([]);
+      setStatus("Monitoring stopped.");
+    } catch (e) {
+      setStatus((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!trip) return;
@@ -162,18 +182,33 @@ export default function App() {
                 </p>
                 <p className={`text-sm mt-1 font-medium ${stateColor(trip.state)}`}>{trip.state}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => void tick()}
-                disabled={loading}
-                className="text-sm px-3 py-2 rounded border border-fog-border hover:bg-fog-border/50"
-              >
-                Evaluate now
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void tick()}
+                  disabled={loading}
+                  className="text-sm px-3 py-2 rounded border border-fog-border hover:bg-fog-border/50"
+                >
+                  Evaluate now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void stopTrip()}
+                  disabled={loading}
+                  className="text-sm px-3 py-2 rounded border border-red-900/60 text-red-200 hover:bg-red-950/40"
+                >
+                  Stop
+                </button>
+              </div>
             </div>
             {buffer !== null && (
               <p className="text-sm text-slate-400 mt-4">
                 Expected buffer after transfer: <span className="text-slate-200">{buffer} min</span>
+                {uncertainty !== null && (
+                  <span className="block text-xs mt-1 text-slate-500">
+                    Status uncertainty window: ±{uncertainty} min (stale reports widen risk)
+                  </span>
+                )}
               </p>
             )}
             {delays && (

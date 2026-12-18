@@ -29,6 +29,7 @@ export type TripRecord = {
   monitoringActive: boolean;
   telegramChatId?: string;
   switchedLeg2TrainNo?: string;
+  replayStartedAtMs?: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -60,13 +61,18 @@ export async function evaluateTrip(
   trip: TripRecord,
   provider: TrainStatusProvider
 ): Promise<{ trip: TripRecord; result: EvaluationResult }> {
+  const replayAnchor =
+    trip.provider === "replay" ? trip.replayStartedAtMs ?? Date.parse(trip.createdAt) : undefined;
+
   const leg1Status = await provider.getRunStatus(
     trip.leg1.trainNo,
-    trip.journeyDateIso
+    trip.journeyDateIso,
+    replayAnchor
   );
   const leg2Status = await provider.getRunStatus(
     trip.leg2.trainNo,
-    trip.journeyDateIso
+    trip.journeyDateIso,
+    replayAnchor
   );
 
   const transfer = getTransferProfile(trip.leg1.toStation);
@@ -100,7 +106,7 @@ export async function evaluateTrip(
     earliestDep,
     leg1Status.delayMinutes,
     risk.transferMinutesUsed
-  );
+  ).filter((a) => a.trainNo !== trip.leg2.trainNo);
 
   const updated: TripRecord = {
     ...trip,

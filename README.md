@@ -2,7 +2,7 @@
 
 Winter connection guardian for two-leg train journeys in India's fog season. Estimates whether you will make your connection under patchy running-status updates, alerts only when risk escalates, and suggests the next workable train.
 
-**Live demo:** https://fog-mode-winter-hacks.amplify.app  
+**Live demo:** https://fog-mode-winter-hacks-vvam11.amplify.app  
 **API:** https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com
 
 ## Stack

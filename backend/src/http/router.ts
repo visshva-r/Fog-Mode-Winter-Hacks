@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { formatMinutesToClock } from "../core/alternatives.js";
-import { getReplayProvider } from "../services/providerFactory.js";
 import { runEvaluationForTrip } from "../services/runEvaluation.js";
 import type { TripRecord } from "../services/tripEvaluator.js";
 import { getTrip, saveTrip } from "../store/tripStore.js";
@@ -34,6 +33,7 @@ export async function handleHttpRequest(
       return json(400, { error: "leg1 and leg2 required" });
     }
     const now = new Date().toISOString();
+    const nowMs = Date.now();
     const trip: TripRecord = {
       tripId: randomUUID(),
       leg1: body.leg1,
@@ -47,6 +47,7 @@ export async function handleHttpRequest(
       provider: body.provider ?? "replay",
       monitoringActive: true,
       telegramChatId: body.telegramChatId,
+      replayStartedAtMs: nowMs,
       createdAt: now,
       updatedAt: now,
     };
@@ -61,6 +62,15 @@ export async function handleHttpRequest(
     return json(200, { trip });
   }
 
+  const stopMatch = path.match(/^\/trips\/([^/]+)\/stop$/);
+  if (method === "POST" && stopMatch) {
+    const trip = await getTrip(stopMatch[1]);
+    if (!trip) return json(404, { error: "not found" });
+    trip.monitoringActive = false;
+    await saveTrip(trip);
+    return json(200, { trip });
+  }
+
   const evalMatch = path.match(/^\/trips\/([^/]+)\/evaluate$/);
   if (method === "POST" && evalMatch) {
     const trip = await getTrip(evalMatch[1]);
@@ -70,6 +80,7 @@ export async function handleHttpRequest(
       trip: updated,
       probability: Math.round(result.risk.connectionProbability * 100),
       bufferMinutes: result.risk.expectedBufferMinutes,
+      uncertaintyMinutes: result.risk.uncertaintyMinutes,
       transferMinutes: result.risk.transferMinutesUsed,
       alert: result.alert,
       leg1: result.leg1Status,
@@ -82,8 +93,15 @@ export async function handleHttpRequest(
   }
 
   if (method === "POST" && path === "/replay/reset") {
-    getReplayProvider().reset();
-    return json(200, { reset: true });
+    const body = parseBody<{ tripId?: string }>(bodyRaw);
+    if (!body?.tripId) {
+      return json(400, { error: "tripId required (per-trip replay clock)" });
+    }
+    const trip = await getTrip(body.tripId);
+    if (!trip) return json(404, { error: "not found" });
+    trip.replayStartedAtMs = Date.now();
+    await saveTrip(trip);
+    return json(200, { reset: true, tripId: trip.tripId });
   }
 
   return json(404, { error: "not found" });
