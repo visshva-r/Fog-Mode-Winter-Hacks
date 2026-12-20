@@ -1,34 +1,66 @@
 [
   {
-    "trainNo": "12005",
-    "trainName": "Shatabdi Lucknow NDLS",
+    "trainNo": "12057",
+    "trainName": "Una Himachal Jan Shatabdi",
     "fromStation": "NDLS",
     "toStation": "CDG",
-    "departureMinutes": 870,
-    "arrivalMinutes": 990
-  },
-  {
-    "trainNo": "12011",
-    "trainName": "Kalka Shatabdi",
-    "fromStation": "NDLS",
-    "toStation": "CDG",
-    "departureMinutes": 915,
-    "arrivalMinutes": 1035
+    "departureMinutes": 875,
+    "arrivalMinutes": 1127
   },
   {
     "trainNo": "12045",
-    "trainName": "Shatabdi NDLS Chandigarh",
+    "trainName": "NDLS–Chandigarh Shatabdi",
     "fromStation": "NDLS",
     "toStation": "CDG",
-    "departureMinutes": 960,
-    "arrivalMinutes": 1080
+    "departureMinutes": 1155,
+    "arrivalMinutes": 1355
   },
   {
-    "trainNo": "12231",
-    "trainName": "Lucknow Chandigarh Express",
+    "trainNo": "12005",
+    "trainName": "Kalka Shatabdi Express",
     "fromStation": "NDLS",
     "toStation": "CDG",
-    "departureMinutes": 1020,
-    "arrivalMinutes": 1180
+    "departureMinutes": 1035,
+    "arrivalMinutes": 1230
+  },
+  {
+    "trainNo": "12011",
+    "trainName": "Kalka Shatabdi Morning",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "departureMinutes": 460,
+    "arrivalMinutes": 659
+  },
+  {
+    "trainNo": "12029",
+    "trainName": "Amritsar Swarna Shatabdi",
+    "fromStation": "NDLS",
+    "toStation": "ASR",
+    "departureMinutes": 440,
+    "arrivalMinutes": 810
+  },
+  {
+    "trainNo": "12497",
+    "trainName": "Shane Punjab Express",
+    "fromStation": "NDLS",
+    "toStation": "ASR",
+    "departureMinutes": 400,
+    "arrivalMinutes": 855
+  },
+  {
+    "trainNo": "22487",
+    "trainName": "Vande Bharat Express",
+    "fromStation": "NDLS",
+    "toStation": "ASR",
+    "departureMinutes": 915,
+    "arrivalMinutes": 1245
+  },
+  {
+    "trainNo": "12015",
+    "trainName": "Ajmer Shatabdi Express",
+    "fromStation": "NDLS",
+    "toStation": "JP",
+    "departureMinutes": 370,
+    "arrivalMinutes": 640
   }
 ]

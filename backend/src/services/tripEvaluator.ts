@@ -1,5 +1,9 @@
 import { decideAlert } from "../core/alertPolicy.js";
-import { rankAlternatives, defaultScheduledGapMinutes } from "../core/alternatives.js";
+import {
+  alignTimetableEntry,
+  rankAlternatives,
+  defaultScheduledGapMinutes,
+} from "../core/alternatives.js";
 import { evaluateConnectionRisk } from "../core/riskEngine.js";
 import type {
   ConnectionState,
@@ -9,6 +13,7 @@ import type {
 } from "../core/types.js";
 import type { TrainStatusProvider } from "../providers/types.js";
 import type { TimetableEntry } from "../core/alternatives.js";
+import { leg2PlanFromTimetable } from "./leg2FromTimetable.js";
 import stations from "../../data/stations.json" with { type: "json" };
 import timetable from "../../data/timetable.json" with { type: "json" };
 
@@ -23,13 +28,17 @@ export type TripRecord = {
   state: ConnectionState;
   consecutiveAtRisk: number;
   consecutiveWatch: number;
+  activeAlert?: boolean;
   lastProbability?: number;
   alerts: { at: string; reason: string }[];
   provider: ProviderKind;
   monitoringActive: boolean;
+  transferMinutesOverride?: number;
   telegramChatId?: string;
+  accessTokenHash: string;
   switchedLeg2TrainNo?: string;
   replayStartedAtMs?: number;
+  replaySpeed?: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -38,23 +47,70 @@ export type EvaluationResult = {
   risk: ReturnType<typeof evaluateConnectionRisk>;
   alert: ReturnType<typeof decideAlert>;
   alternatives: ReturnType<typeof rankAlternatives>;
+  scheduledGapMinutes: number;
   leg1Status: Awaited<ReturnType<TrainStatusProvider["getRunStatus"]>>;
   leg2Status: Awaited<ReturnType<TrainStatusProvider["getRunStatus"]>>;
 };
+
+function serviceDateForDeparture(
+  journeyDateIso: string,
+  departureMinutes: number
+): string {
+  const date = new Date(`${journeyDateIso}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + Math.floor(departureMinutes / 1440));
+  return date.toISOString().slice(0, 10);
+}
 
 export function getTransferProfile(stationCode: string): StationTransferProfile {
   const row = (stations as StationTransferProfile[]).find(
     (s) => s.code === stationCode
   );
   if (!row) {
-    return {
-      code: stationCode,
-      name: stationCode,
-      baseTransferMinutes: 12,
-      worstCaseTransferMinutes: 22,
-    };
+    throw new Error(`Transfer station ${stationCode} has no transfer profile`);
   }
   return row;
+}
+
+export function switchTripLeg2(
+  trip: TripRecord,
+  trainNo: string
+): TripRecord | null {
+  const repl = leg2PlanFromTimetable(
+    trainNo,
+    trip.leg2.fromStation,
+    trip.leg2.toStation
+  );
+  if (!repl) return null;
+  const aligned = alignTimetableEntry(
+    {
+      trainNo: repl.trainNo,
+      trainName: repl.trainName ?? "",
+      fromStation: repl.fromStation,
+      toStation: repl.toStation,
+      departureMinutes: repl.scheduledDepartureMinutes,
+      arrivalMinutes: repl.scheduledArrivalMinutes,
+    },
+    trip.leg1.scheduledArrivalMinutes
+  );
+  if (!aligned) return null;
+  repl.scheduledDepartureMinutes = aligned.departureMinutes;
+  repl.scheduledArrivalMinutes = aligned.arrivalMinutes;
+  return {
+    ...trip,
+    switchedLeg2TrainNo: trainNo,
+    leg2: repl,
+    state: "SAFE",
+    consecutiveAtRisk: 0,
+    consecutiveWatch: 0,
+    activeAlert: false,
+    alerts: [
+      ...trip.alerts,
+      {
+        at: new Date().toISOString(),
+        reason: `Switched Leg 2 to ${repl.trainNo} ${repl.trainName ?? ""}`.trim(),
+      },
+    ],
+  };
 }
 
 export async function evaluateTrip(
@@ -62,17 +118,27 @@ export async function evaluateTrip(
   provider: TrainStatusProvider
 ): Promise<{ trip: TripRecord; result: EvaluationResult }> {
   const replayAnchor =
-    trip.provider === "replay" ? trip.replayStartedAtMs ?? Date.parse(trip.createdAt) : undefined;
+    trip.provider === "replay"
+      ? trip.replayStartedAtMs ?? Date.parse(trip.createdAt)
+      : undefined;
 
   const leg1Status = await provider.getRunStatus(
     trip.leg1.trainNo,
-    trip.journeyDateIso,
-    replayAnchor
+    serviceDateForDeparture(
+      trip.journeyDateIso,
+      trip.leg1.scheduledDepartureMinutes
+    ),
+    replayAnchor,
+    trip.replaySpeed
   );
   const leg2Status = await provider.getRunStatus(
     trip.leg2.trainNo,
-    trip.journeyDateIso,
-    replayAnchor
+    serviceDateForDeparture(
+      trip.journeyDateIso,
+      trip.leg2.scheduledDepartureMinutes
+    ),
+    replayAnchor,
+    trip.replaySpeed
   );
 
   const transfer = getTransferProfile(trip.leg1.toStation);
@@ -86,25 +152,26 @@ export async function evaluateTrip(
     transfer,
     traveller: trip.traveller,
     scheduledGapMinutes: scheduledGap,
+    transferMinutesOverride: trip.transferMinutesOverride,
   });
 
   const alert = decideAlert({
     previousState: trip.state,
     consecutiveAtRisk: trip.consecutiveAtRisk,
     consecutiveWatch: trip.consecutiveWatch,
+    activeAlert: trip.activeAlert,
     risk,
     leg1Status,
     leg2Status,
   });
 
   const earliestDep =
-    trip.leg1.scheduledArrivalMinutes + leg1Status.delayMinutes;
+    trip.leg1.scheduledArrivalMinutes + Math.max(0, leg1Status.delayMinutes);
   const alternatives = rankAlternatives(
     timetable as TimetableEntry[],
     trip.leg1.toStation,
     trip.leg2.toStation,
     earliestDep,
-    leg1Status.delayMinutes,
     risk.transferMinutesUsed
   ).filter((a) => a.trainNo !== trip.leg2.trainNo);
 
@@ -113,7 +180,7 @@ export async function evaluateTrip(
     state: alert.state,
     consecutiveAtRisk: alert.consecutiveAtRisk,
     consecutiveWatch: alert.consecutiveWatch,
-    lastProbability: risk.connectionProbability,
+    activeAlert: alert.activeAlert,
     alerts: trip.alerts,
   };
 
@@ -130,6 +197,7 @@ export async function evaluateTrip(
       risk,
       alert,
       alternatives,
+      scheduledGapMinutes: scheduledGap,
       leg1Status,
       leg2Status,
     },

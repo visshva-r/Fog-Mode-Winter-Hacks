@@ -10,13 +10,55 @@ function apiBase(): string {
 
 const API_BASE = apiBase();
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const ACCESS_TOKEN_PREFIX = "fogmode:trip-access:";
+
+function accessTokenFor(tripId: string): string | null {
+  return window.localStorage.getItem(`${ACCESS_TOKEN_PREFIX}${tripId}`);
+}
+
+function storeAccessToken(tripId: string, token: string): void {
+  if (!/^[0-9a-f]{26}$/i.test(token)) {
+    throw new Error("The API returned an invalid trip access token.");
+  }
+  window.localStorage.setItem(`${ACCESS_TOKEN_PREFIX}${tripId}`, token);
+}
+
+function ensureAccessTokenStorageAvailable(): void {
+  const key = `${ACCESS_TOKEN_PREFIX}storage-check`;
+  try {
+    window.localStorage.setItem(key, "0".repeat(26));
+    window.localStorage.removeItem(key);
+  } catch {
+    throw new Error(
+      "Enable browser storage before creating a private trip so its access token can be saved."
+    );
+  }
+}
+
+export function telegramStartPayload(tripId: string): string | null {
+  const token = accessTokenFor(tripId);
+  return token ? `${tripId}_${token}` : null;
+}
+
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  tripId?: string
+): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (tripId) {
+    const token = accessTokenFor(tripId);
+    if (!token) {
+      throw new Error(
+        "This trip is private to the browser that created it; its access token is unavailable."
+      );
+    }
+    headers.set("Authorization", `Bearer ${token}`);
+  }
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -25,48 +67,156 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export type LegPlan = {
+  trainNo: string;
+  trainName?: string;
+  fromStation: string;
+  toStation: string;
+  scheduledDepartureMinutes: number;
+  scheduledArrivalMinutes: number;
+  platform?: string;
+};
+
 export type Trip = {
   tripId: string;
   state: string;
-  lastProbability?: number;
-  leg1: { trainNo: string; fromStation: string; toStation: string };
-  leg2: { trainNo: string; fromStation: string; toStation: string };
+  provider: "replay" | "live";
+  replaySpeed?: number;
+  monitoringActive: boolean;
+  telegramConnected: boolean;
+  transferMinutesOverride?: number;
+  switchedLeg2TrainNo?: string;
+  leg1: LegPlan;
+  leg2: LegPlan;
   alerts: { at: string; reason: string }[];
 };
 
-export async function createTrip(body: object) {
-  return request<{ trip: Trip }>("/trips", {
+export type Alternative = {
+  trainNo: string;
+  trainName: string;
+  departure: string;
+  departureMinutes: number;
+  transferMarginMinutes: number;
+};
+
+export type EvaluateResponse = {
+  trip: Trip;
+  bufferMinutes: number;
+  worstCaseBufferMinutes: number;
+  bestCaseBufferMinutes: number;
+  uncertaintyMinutes: number;
+  transferMinutes: number;
+  scheduledGapMinutes: number;
+  leg1ArrivalWindow: { earliest: number; latest: number };
+  leg2DepartureWindow: { earliest: number; latest: number };
+  alert: { state: string; shouldNotify: boolean; reason: string };
+  leg1: {
+    delayMinutes: number;
+    reportAgeMinutes: number;
+    cancelled?: boolean;
+  };
+  leg2: {
+    delayMinutes: number;
+    reportAgeMinutes: number;
+    cancelled?: boolean;
+  };
+  alternatives: Alternative[];
+};
+
+export type SnapshotItem = {
+  ts: string;
+  state: string;
+  leg1Delay: number;
+  leg2Delay: number;
+  uncertaintyMinutes?: number;
+  bufferMinutes?: number;
+};
+
+export async function getHealth() {
+  return request<{
+    ok: boolean;
+    service: string;
+    tripAccessTokens?: boolean;
+    liveConfigured?: boolean;
+    telegramConfigured?: boolean;
+    telegramStatus?: "ready" | "unavailable" | "disabled";
+    botUsername?: string;
+  }>("/health");
+}
+
+export async function createTrip(body: {
+  leg1: LegPlan;
+  leg2: LegPlan;
+  traveller: { heavyLuggage: boolean; elderlyOrKids: boolean };
+  journeyDateIso: string;
+  provider: "replay" | "live";
+  replaySpeed: number;
+  transferMinutesOverride?: number;
+}) {
+  ensureAccessTokenStorageAvailable();
+  const health = await getHealth();
+  if (health.tripAccessTokens !== true) {
+    throw new Error(
+      "The API update is still in progress. Try again after trip privacy support is enabled; no trip was created."
+    );
+  }
+  const response = await request<{
+    trip: Trip;
+    accessToken: string;
+    botUsername?: string;
+  }>("/trips", {
     method: "POST",
     body: JSON.stringify(body),
   });
+  storeAccessToken(response.trip.tripId, response.accessToken);
+  return {
+    trip: response.trip,
+    botUsername: response.botUsername,
+  };
+}
+
+export async function getTrip(tripId: string) {
+  return request<{ trip: Trip }>(`/trips/${tripId}`, undefined, tripId);
 }
 
 export async function evaluateTrip(tripId: string) {
-  return request<{
-    trip: Trip;
-    probability: number;
-    bufferMinutes: number;
-    uncertaintyMinutes: number;
-    transferMinutes: number;
-    alert: { state: string; shouldNotify: boolean; reason: string };
-    leg1: { delayMinutes: number; reportAgeMinutes: number };
-    leg2: { delayMinutes: number; reportAgeMinutes: number };
-    alternatives: {
-      trainNo: string;
-      trainName: string;
-      departure: string;
-      catchProbability: number;
-    }[];
-  }>(`/trips/${tripId}/evaluate`, { method: "POST" });
+  return request<EvaluateResponse>(
+    `/trips/${tripId}/evaluate`,
+    { method: "POST" },
+    tripId
+  );
 }
 
-export async function resetReplay(tripId: string) {
-  return request<{ reset: boolean }>("/replay/reset", {
-    method: "POST",
-    body: JSON.stringify({ tripId }),
-  });
+export async function switchLeg2(tripId: string, trainNo: string) {
+  return request<EvaluateResponse>(
+    `/trips/${tripId}/switch`,
+    {
+      method: "POST",
+      body: JSON.stringify({ trainNo }),
+    },
+    tripId
+  );
+}
+
+export async function getSnapshots(tripId: string) {
+  return request<{ snapshots: SnapshotItem[] }>(
+    `/trips/${tripId}/snapshots`,
+    undefined,
+    tripId
+  );
 }
 
 export async function stopMonitoring(tripId: string) {
-  return request<{ trip: Trip }>(`/trips/${tripId}/stop`, { method: "POST" });
+  return request<{ trip: Trip }>(
+    `/trips/${tripId}/stop`,
+    { method: "POST" },
+    tripId
+  );
+}
+
+export async function resetReplay(tripId: string) {
+  return request<{ reset: boolean; tripId: string }>("/replay/reset", {
+    method: "POST",
+    body: JSON.stringify({ tripId }),
+  }, tripId);
 }

@@ -1,68 +1,299 @@
 {
-  "name": "Lucknow-NDLS-CDG fog day",
-  "description": "Leg1 accumulates fog delay; leg2 also slips; reporting gaps widen uncertainty",
+  "name": "Synthetic fog replay",
+  "description": "Deterministic invented delays for demonstration; not historical or live railway data.",
   "frames": [
     {
       "offsetMinutes": 0,
       "trains": {
-        "12303": { "delayMinutes": 0, "reportAgeMinutes": 4 },
-        "12005": { "delayMinutes": 0, "reportAgeMinutes": 3 }
+        "12303": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 4
+        },
+        "12417": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12057": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12011": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 4
+        },
+        "12005": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12045": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12029": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12497": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 4
+        },
+        "12015": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 3
+        },
+        "12419": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 4
+        },
+        "22487": {
+          "delayMinutes": 0,
+          "reportAgeMinutes": 4
+        }
       }
     },
     {
-      "offsetMinutes": 15,
+      "offsetMinutes": 20,
       "trains": {
-        "12303": { "delayMinutes": 18, "reportAgeMinutes": 6 },
-        "12005": { "delayMinutes": 5, "reportAgeMinutes": 5 }
+        "12303": {
+          "delayMinutes": 24,
+          "reportAgeMinutes": 6
+        },
+        "12417": {
+          "delayMinutes": 18,
+          "reportAgeMinutes": 5
+        },
+        "12057": {
+          "delayMinutes": 5,
+          "reportAgeMinutes": 5
+        },
+        "12011": {
+          "delayMinutes": 6,
+          "reportAgeMinutes": 5
+        },
+        "12005": {
+          "delayMinutes": 5,
+          "reportAgeMinutes": 4
+        },
+        "12045": {
+          "delayMinutes": 4,
+          "reportAgeMinutes": 4
+        },
+        "12029": {
+          "delayMinutes": 5,
+          "reportAgeMinutes": 5
+        },
+        "12497": {
+          "delayMinutes": 8,
+          "reportAgeMinutes": 5
+        },
+        "12015": {
+          "delayMinutes": 4,
+          "reportAgeMinutes": 4
+        },
+        "12419": {
+          "delayMinutes": 22,
+          "reportAgeMinutes": 6
+        },
+        "22487": {
+          "delayMinutes": 2,
+          "reportAgeMinutes": 4
+        }
       }
     },
     {
-      "offsetMinutes": 35,
+      "offsetMinutes": 45,
       "trains": {
-        "12303": { "delayMinutes": 42, "reportAgeMinutes": 8 },
-        "12005": { "delayMinutes": 12, "reportAgeMinutes": 7 }
+        "12303": {
+          "delayMinutes": 55,
+          "reportAgeMinutes": 12
+        },
+        "12417": {
+          "delayMinutes": 48,
+          "reportAgeMinutes": 10
+        },
+        "12057": {
+          "delayMinutes": 12,
+          "reportAgeMinutes": 7
+        },
+        "12011": {
+          "delayMinutes": 14,
+          "reportAgeMinutes": 7
+        },
+        "12005": {
+          "delayMinutes": 10,
+          "reportAgeMinutes": 6
+        },
+        "12045": {
+          "delayMinutes": 8,
+          "reportAgeMinutes": 5
+        },
+        "12029": {
+          "delayMinutes": 10,
+          "reportAgeMinutes": 6
+        },
+        "12497": {
+          "delayMinutes": 12,
+          "reportAgeMinutes": 7
+        },
+        "12015": {
+          "delayMinutes": 10,
+          "reportAgeMinutes": 6
+        },
+        "12419": {
+          "delayMinutes": 52,
+          "reportAgeMinutes": 11
+        },
+        "22487": {
+          "delayMinutes": 4,
+          "reportAgeMinutes": 5
+        }
       }
     },
     {
-      "offsetMinutes": 55,
+      "offsetMinutes": 70,
       "trains": {
-        "12303": { "delayMinutes": 65, "reportAgeMinutes": 22 },
-        "12005": { "delayMinutes": 25, "reportAgeMinutes": 9 }
-      }
-    },
-    {
-      "offsetMinutes": 75,
-      "trains": {
-        "12303": { "delayMinutes": 78, "reportAgeMinutes": 12 },
-        "12005": { "delayMinutes": 38, "reportAgeMinutes": 6 }
+        "12303": {
+          "delayMinutes": 86,
+          "reportAgeMinutes": 25
+        },
+        "12417": {
+          "delayMinutes": 76,
+          "reportAgeMinutes": 22
+        },
+        "12057": {
+          "delayMinutes": 25,
+          "reportAgeMinutes": 9
+        },
+        "12011": {
+          "delayMinutes": 22,
+          "reportAgeMinutes": 9
+        },
+        "12005": {
+          "delayMinutes": 15,
+          "reportAgeMinutes": 7
+        },
+        "12045": {
+          "delayMinutes": 12,
+          "reportAgeMinutes": 6
+        },
+        "12029": {
+          "delayMinutes": 20,
+          "reportAgeMinutes": 8
+        },
+        "12497": {
+          "delayMinutes": 18,
+          "reportAgeMinutes": 8
+        },
+        "12015": {
+          "delayMinutes": 20,
+          "reportAgeMinutes": 8
+        },
+        "12419": {
+          "delayMinutes": 82,
+          "reportAgeMinutes": 24
+        },
+        "22487": {
+          "delayMinutes": 4,
+          "reportAgeMinutes": 5
+        }
       }
     },
     {
       "offsetMinutes": 95,
       "trains": {
-        "12303": { "delayMinutes": 92, "reportAgeMinutes": 35 },
-        "12005": { "delayMinutes": 45, "reportAgeMinutes": 14 }
-      }
-    },
-    {
-      "offsetMinutes": 105,
-      "trains": {
-        "12303": { "delayMinutes": 108, "reportAgeMinutes": 38 },
-        "12005": { "delayMinutes": 50, "reportAgeMinutes": 16 }
+        "12303": {
+          "delayMinutes": 112,
+          "reportAgeMinutes": 36
+        },
+        "12417": {
+          "delayMinutes": 102,
+          "reportAgeMinutes": 34
+        },
+        "12057": {
+          "delayMinutes": 35,
+          "reportAgeMinutes": 12
+        },
+        "12011": {
+          "delayMinutes": 30,
+          "reportAgeMinutes": 12
+        },
+        "12005": {
+          "delayMinutes": 18,
+          "reportAgeMinutes": 8
+        },
+        "12045": {
+          "delayMinutes": 14,
+          "reportAgeMinutes": 6
+        },
+        "12029": {
+          "delayMinutes": 28,
+          "reportAgeMinutes": 11
+        },
+        "12497": {
+          "delayMinutes": 24,
+          "reportAgeMinutes": 10
+        },
+        "12015": {
+          "delayMinutes": 28,
+          "reportAgeMinutes": 10
+        },
+        "12419": {
+          "delayMinutes": 108,
+          "reportAgeMinutes": 35
+        },
+        "22487": {
+          "delayMinutes": 6,
+          "reportAgeMinutes": 5
+        }
       }
     },
     {
       "offsetMinutes": 115,
       "trains": {
-        "12303": { "delayMinutes": 125, "reportAgeMinutes": 40 },
-        "12005": { "delayMinutes": 52, "reportAgeMinutes": 18 }
-      }
-    },
-    {
-      "offsetMinutes": 125,
-      "trains": {
-        "12303": { "delayMinutes": 138, "reportAgeMinutes": 42 },
-        "12005": { "delayMinutes": 55, "reportAgeMinutes": 22 }
+        "12303": {
+          "delayMinutes": 140,
+          "reportAgeMinutes": 42
+        },
+        "12417": {
+          "delayMinutes": 128,
+          "reportAgeMinutes": 39
+        },
+        "12057": {
+          "delayMinutes": 42,
+          "reportAgeMinutes": 16
+        },
+        "12011": {
+          "delayMinutes": 36,
+          "reportAgeMinutes": 14
+        },
+        "12005": {
+          "delayMinutes": 20,
+          "reportAgeMinutes": 8
+        },
+        "12045": {
+          "delayMinutes": 16,
+          "reportAgeMinutes": 7
+        },
+        "12029": {
+          "delayMinutes": 34,
+          "reportAgeMinutes": 14
+        },
+        "12497": {
+          "delayMinutes": 28,
+          "reportAgeMinutes": 12
+        },
+        "12015": {
+          "delayMinutes": 35,
+          "reportAgeMinutes": 13
+        },
+        "12419": {
+          "delayMinutes": 135,
+          "reportAgeMinutes": 40
+        },
+        "22487": {
+          "delayMinutes": 8,
+          "reportAgeMinutes": 5
+        }
       }
     }
   ]

@@ -4,14 +4,17 @@ import fogDay from "../../data/replays/fog-day.json" with { type: "json" };
 
 type ReplayFrame = {
   offsetMinutes: number;
-  trains: Record<string, { delayMinutes: number; reportAgeMinutes: number; cancelled?: boolean }>;
+  trains: Record<
+    string,
+    { delayMinutes: number; reportAgeMinutes: number; cancelled?: boolean }
+  >;
 };
 
 export class ReplayProvider implements TrainStatusProvider {
   readonly mode = "replay" as const;
-  private speed = 30;
+  private speed = 60;
 
-  constructor(speed = 30) {
+  constructor(speed = 60) {
     this.speed = speed;
   }
 
@@ -19,9 +22,9 @@ export class ReplayProvider implements TrainStatusProvider {
     this.speed = Math.max(1, speed);
   }
 
-  private frameAt(startMs: number): ReplayFrame {
-    const elapsedSimMinutes =
-      ((Date.now() - startMs) / 1000 / 60) * this.speed;
+  private frameAt(startMs: number, speedOverride?: number): ReplayFrame {
+    const speed = Math.max(1, speedOverride ?? this.speed);
+    const elapsedSimMinutes = ((Date.now() - startMs) / 1000 / 60) * speed;
     const frames = fogDay.frames as ReplayFrame[];
     let chosen = frames[0];
     for (const f of frames) {
@@ -34,10 +37,11 @@ export class ReplayProvider implements TrainStatusProvider {
   async getRunStatus(
     trainNo: string,
     _journeyDateIso: string,
-    replayAnchorMs?: number
+    replayAnchorMs?: number,
+    replaySpeed?: number
   ): Promise<TrainRunSnapshot> {
     const startMs = replayAnchorMs ?? Date.now();
-    const frame = this.frameAt(startMs);
+    const frame = this.frameAt(startMs, replaySpeed);
     const t = frame.trains[trainNo] ?? {
       delayMinutes: 0,
       reportAgeMinutes: 5,

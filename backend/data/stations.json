@@ -16,5 +16,29 @@
     "name": "Lucknow Charbagh",
     "baseTransferMinutes": 12,
     "worstCaseTransferMinutes": 20
+  },
+  {
+    "code": "PRYJ",
+    "name": "Prayagraj Junction",
+    "baseTransferMinutes": 11,
+    "worstCaseTransferMinutes": 20
+  },
+  {
+    "code": "CDG",
+    "name": "Chandigarh",
+    "baseTransferMinutes": 8,
+    "worstCaseTransferMinutes": 14
+  },
+  {
+    "code": "ASR",
+    "name": "Amritsar Junction",
+    "baseTransferMinutes": 10,
+    "worstCaseTransferMinutes": 16
+  },
+  {
+    "code": "JP",
+    "name": "Jaipur Junction",
+    "baseTransferMinutes": 10,
+    "worstCaseTransferMinutes": 18
   }
 ]

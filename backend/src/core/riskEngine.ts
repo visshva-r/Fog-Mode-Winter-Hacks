@@ -3,11 +3,14 @@ import type { RiskInput, RiskResult, TravellerProfile } from "./types.js";
 function transferMinutes(
   transfer: { baseTransferMinutes: number; worstCaseTransferMinutes: number },
   traveller: TravellerProfile,
-  platformKnown: boolean
+  platformKnown: boolean,
+  transferMinutesOverride?: number
 ): number {
-  let base = platformKnown
-    ? transfer.baseTransferMinutes
-    : transfer.worstCaseTransferMinutes;
+  let base =
+    transferMinutesOverride ??
+    (platformKnown
+      ? transfer.baseTransferMinutes
+      : transfer.worstCaseTransferMinutes);
   if (traveller.heavyLuggage) base += 4;
   if (traveller.elderlyOrKids) base += 6;
   return base;
@@ -20,25 +23,51 @@ function uncertaintyFromStaleness(reportAgeMinutes: number): number {
   return 25;
 }
 
+function normalizePlatform(platform: string | undefined): string | undefined {
+  const normalized = platform
+    ?.trim()
+    .toUpperCase()
+    .replace(/^(?:PLATFORM|PF)[\s-]*/, "")
+    .replace(/[\s-]+/g, "");
+  return normalized || undefined;
+}
+
 /**
- * Estimate P(making connection) using delay + staleness windows on both legs.
- * Negative expected buffer => connection unlikely.
+ * Calculate transfer-buffer scenarios from reported delays and freshness bounds.
  */
 export function evaluateConnectionRisk(input: RiskInput): RiskResult {
   const { leg1Status, leg2Status, traveller, transfer, scheduledGapMinutes } =
     input;
 
-  const platformKnown = Boolean(
-    leg1Status.platform || leg2Status.platform || input.leg1.platform
+  const arrivalPlatform = normalizePlatform(
+    input.leg1.platform || leg1Status.platform
   );
-  const transferMin = transferMinutes(transfer, traveller, platformKnown);
+  const departurePlatform = normalizePlatform(
+    input.leg2.platform || leg2Status.platform
+  );
+  const platformsMatch =
+    arrivalPlatform !== undefined &&
+    departurePlatform !== undefined &&
+    arrivalPlatform === departurePlatform;
+  const platformKnown = platformsMatch;
+  const transferMin = transferMinutes(
+    transfer,
+    traveller,
+    platformKnown,
+    input.transferMinutesOverride
+  );
 
   const u1 = uncertaintyFromStaleness(leg1Status.reportAgeMinutes);
   const u2 = uncertaintyFromStaleness(leg2Status.reportAgeMinutes);
   const uncertaintyMinutes = u1 + u2;
 
-  const leg1Delay = leg1Status.cancelled ? 999 : leg1Status.delayMinutes;
-  const leg2Delay = leg2Status.cancelled ? 999 : leg2Status.delayMinutes;
+  const cancelled = Boolean(leg1Status.cancelled || leg2Status.cancelled);
+  const leg1Delay = leg1Status.cancelled
+    ? 999
+    : Math.max(0, leg1Status.delayMinutes);
+  const leg2Delay = leg2Status.cancelled
+    ? 999
+    : Math.max(0, leg2Status.delayMinutes);
 
   const leg1ArrivalActual =
     input.leg1.scheduledArrivalMinutes + leg1Delay;
@@ -50,45 +79,36 @@ export function evaluateConnectionRisk(input: RiskInput): RiskResult {
     latest: leg1ArrivalActual + u1,
   };
   const leg2DepartureWindow = {
-    earliest: leg2DepartureActual - u2,
+    earliest: Math.max(
+      input.leg2.scheduledDepartureMinutes,
+      leg2DepartureActual - u2
+    ),
     latest: leg2DepartureActual + u2,
   };
 
-  const adjustedBuffer =
-    scheduledGapMinutes + leg2Delay - leg1Delay - transferMin;
-
-  const leg1LatePenalty =
-    leg1ArrivalWindow.latest - input.leg1.scheduledArrivalMinutes;
-  const leg2EarlyRisk =
-    leg2DepartureWindow.earliest - input.leg2.scheduledDepartureMinutes;
-
-  const worstBuffer =
-    scheduledGapMinutes + leg2EarlyRisk - leg1LatePenalty - transferMin;
-
-  const leg1EarlyBonus =
-    leg1ArrivalWindow.earliest - input.leg1.scheduledArrivalMinutes;
-  const leg2LateSlack =
-    leg2DepartureWindow.latest - input.leg2.scheduledDepartureMinutes;
-
-  const bestBuffer =
-    scheduledGapMinutes + leg2LateSlack - leg1EarlyBonus - transferMin;
-
-  let connectionProbability: number;
-  if (leg1Status.cancelled || leg2Status.cancelled) {
-    connectionProbability = 0.02;
-  } else {
-    const intervalMid = (worstBuffer + bestBuffer) / 2;
-    const blendedBuffer = adjustedBuffer * 0.55 + intervalMid * 0.45;
-    const pessimisticBuffer = blendedBuffer - uncertaintyMinutes * 0.45;
-    const spread = 10 + uncertaintyMinutes * 0.28;
-    const z = pessimisticBuffer / spread;
-    connectionProbability = 1 / (1 + Math.exp(-z * 1.35));
-    connectionProbability = Math.min(0.98, Math.max(0.02, connectionProbability));
-  }
+  const expectedBufferMinutes = cancelled
+    ? -999
+    : scheduledGapMinutes + leg2Delay - leg1Delay - transferMin;
+  const worstCaseBufferMinutes = cancelled
+    ? -999
+    : scheduledGapMinutes +
+      (leg2DepartureWindow.earliest -
+        input.leg2.scheduledDepartureMinutes) -
+      (leg1ArrivalWindow.latest - input.leg1.scheduledArrivalMinutes) -
+      transferMin;
+  const bestCaseBufferMinutes = cancelled
+    ? -999
+    : scheduledGapMinutes +
+      (leg2DepartureWindow.latest -
+        input.leg2.scheduledDepartureMinutes) -
+      (leg1ArrivalWindow.earliest -
+        input.leg1.scheduledArrivalMinutes) -
+      transferMin;
 
   return {
-    connectionProbability,
-    expectedBufferMinutes: Math.round(adjustedBuffer * 10) / 10,
+    expectedBufferMinutes: Math.round(expectedBufferMinutes * 10) / 10,
+    worstCaseBufferMinutes: Math.round(worstCaseBufferMinutes * 10) / 10,
+    bestCaseBufferMinutes: Math.round(bestCaseBufferMinutes * 10) / 10,
     transferMinutesUsed: transferMin,
     uncertaintyMinutes,
     leg1ArrivalWindow,

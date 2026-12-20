@@ -1,17 +1,27 @@
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 import type { TripRecord } from "./tripEvaluator.js";
 import type { AlternativeTrain } from "../core/types.js";
+import { getTelegramCredentials } from "./telegramCredentials.js";
 
 const sns = new SNSClient({ region: process.env.AWS_REGION ?? "ap-south-1" });
 
 export type NotifyPayload = {
   trip: TripRecord;
-  probability: number;
+  expectedBufferMinutes: number;
+  worstCaseBufferMinutes: number;
+  bestCaseBufferMinutes: number;
   reason: string;
   alternatives: AlternativeTrain[];
 };
 
-export async function publishConnectionAlert(payload: NotifyPayload): Promise<void> {
+function formatSignedMinutes(minutes: number): string {
+  const rounded = Math.round(minutes);
+  return `${rounded > 0 ? "+" : ""}${rounded}`;
+}
+
+export async function publishConnectionAlert(
+  payload: NotifyPayload
+): Promise<void> {
   const topicArn = process.env.ALERT_TOPIC_ARN;
   if (!topicArn) {
     console.log("ALERT_TOPIC_ARN not set, skip SNS", payload.reason);
@@ -19,9 +29,14 @@ export async function publishConnectionAlert(payload: NotifyPayload): Promise<vo
   }
   const alt = payload.alternatives[0];
   const altLine = alt
-    ? ` Next option: ${alt.trainNo} (${Math.round(alt.catchProbability * 100)}% catch).`
+    ? ` Next timetable option: ${alt.trainNo}, ${formatSignedMinutes(alt.transferMarginMinutes)} min transfer margin.`
     : "";
-  const body = `Fog Mode: ${payload.reason}. Connection chance ${payload.probability}%. Trip ${payload.trip.tripId}.${altLine}`;
+  const body =
+    `Fog Mode: ${payload.reason}. Current buffer estimate ` +
+    `${formatSignedMinutes(payload.expectedBufferMinutes)} min; modeled range ` +
+    `${formatSignedMinutes(payload.worstCaseBufferMinutes)} to ` +
+    `${formatSignedMinutes(payload.bestCaseBufferMinutes)} min. ` +
+    `Trip ${payload.trip.tripId}.${altLine}`;
   await sns.send(
     new PublishCommand({
       TopicArn: topicArn,
@@ -37,28 +52,37 @@ export async function sendTelegramAlert(
   text: string,
   alternatives: AlternativeTrain[]
 ): Promise<void> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || !chatId) return;
+  if (!chatId) return;
+  const { botToken } = await getTelegramCredentials();
 
   const keyboard =
     alternatives.length > 0
       ? {
           inline_keyboard: alternatives.slice(0, 3).map((a) => [
             {
-              text: `Switch to ${a.trainNo}`,
+              text: `Switch to ${a.trainNo} (${formatSignedMinutes(a.transferMarginMinutes)} min)`,
               callback_data: `sw:${tripId}:${a.trainNo}`,
             },
           ]),
         }
       : undefined;
 
-  await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text,
-      reply_markup: keyboard,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        reply_markup: keyboard,
+      }),
+    });
+  } catch {
+    throw new Error("Telegram sendMessage request failed");
+  }
+  if (!res.ok) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`Telegram sendMessage failed (${res.status}): ${errText}`);
+  }
 }

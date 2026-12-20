@@ -11,7 +11,7 @@ export type LegPlan = {
   trainName?: string;
   fromStation: string;
   toStation: string;
-  scheduledDepartureMinutes: number; // minutes from midnight on journey day
+  scheduledDepartureMinutes: number; // minutes from journey-date midnight; >=1440 means a later day
   scheduledArrivalMinutes: number;
   platform?: string;
 };
@@ -41,11 +41,13 @@ export type RiskInput = {
   transfer: StationTransferProfile;
   traveller: TravellerProfile;
   scheduledGapMinutes: number; // leg1 sched arr -> leg2 sched dep at transfer
+  transferMinutesOverride?: number;
 };
 
 export type RiskResult = {
-  connectionProbability: number; // 0-1
   expectedBufferMinutes: number;
+  worstCaseBufferMinutes: number;
+  bestCaseBufferMinutes: number;
   transferMinutesUsed: number;
   uncertaintyMinutes: number;
   leg1ArrivalWindow: { earliest: number; latest: number };
@@ -56,6 +58,7 @@ export type AlertPolicyInput = {
   previousState: ConnectionState;
   consecutiveAtRisk: number;
   consecutiveWatch: number;
+  activeAlert?: boolean;
   risk: RiskResult;
   leg1Status: TrainRunSnapshot;
   leg2Status: TrainRunSnapshot;
@@ -67,6 +70,7 @@ export type AlertDecision = {
   reason: string;
   consecutiveAtRisk: number;
   consecutiveWatch: number;
+  activeAlert: boolean;
 };
 
 export type AlternativeTrain = {
@@ -74,5 +78,5 @@ export type AlternativeTrain = {
   trainName: string;
   departureMinutes: number;
   arrivalAtDestinationMinutes: number;
-  catchProbability: number;
+  transferMarginMinutes: number;
 };

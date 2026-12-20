@@ -7,6 +7,7 @@ export interface TrainStatusProvider {
   getRunStatus(
     trainNo: string,
     journeyDateIso: string,
-    replayAnchorMs?: number
+    replayAnchorMs?: number,
+    replaySpeed?: number
   ): Promise<TrainRunSnapshot>;
 }

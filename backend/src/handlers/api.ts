@@ -9,6 +9,11 @@ export async function handler(
 ): Promise<APIGatewayProxyResultV2> {
   const path = event.rawPath ?? event.requestContext.http.path;
   const method = event.requestContext.http.method;
-  const res = await handleHttpRequest(method, path, event.body ?? undefined);
+  const res = await handleHttpRequest(
+    method,
+    path,
+    event.body ?? undefined,
+    event.headers
+  );
   return res;
 }
