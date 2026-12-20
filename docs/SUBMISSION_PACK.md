@@ -25,9 +25,13 @@ Keep the final recording under three minutes. Use the replay provider unless liv
 
 ## Final capture checklist
 
-- The deployed UI and API both match the final public commit.
-- The replay reaches the intended alert state within the recording window; rehearse before capture.
+- The deployed UI and API both match the final public commit (`main`, v2 buffer/tokens release).
+- `GET /health` on the production API includes `"tripAccessTokens": true` (see [`DEPLOY_CHECKLIST.md`](DEPLOY_CHECKLIST.md) §F.1).
+- Amplify **vvam11** shows corridor presets, connection overlap timeline, and risk history (§F.2).
+- Trip `?tripId=` reload works only in the browser that created the trip; copying the URL alone is not enough (§F.3).
+- The replay reaches the intended alert state within the recording window; rehearse at **120×** before capture.
 - The demo shows at least one actual AWS-backed request and resulting stored snapshot, not only an architecture diagram.
+- Telegram is **not** required in the video; SNS + DynamoDB + EventBridge proof is sufficient if Telegram is disabled.
 - The YouTube link is public or unlisted, opens signed-out, and is shorter than three minutes.
 - The public repository and submitted writeup disclose Cursor, Google Antigravity, and GitHub Copilot.
 - Student enrollment is verified in AWS Builder Center and registration/graduation details meet the event terms.

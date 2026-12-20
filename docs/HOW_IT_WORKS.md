@@ -23,4 +23,4 @@ The current product does not have a labeled historical dataset to train or calib
 
 ## AI tools
 
-AI coding tools used: **Cursor**, **Google Antigravity**, and **GitHub Copilot**. The author reviewed and verified the project.
+AI coding tools used: **Cursor**, **Google Antigravity**, and **GitHub Copilot**. The author reviewed and verified the project. Pre-demo production checks live in [`DEPLOY_CHECKLIST.md`](DEPLOY_CHECKLIST.md) §F.

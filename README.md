@@ -3,7 +3,9 @@
 Winter connection guardian for two-leg train journeys in India's fog season. It estimates transfer-buffer ranges from reported delays, report freshness, and station transfer needs; escalates alerts with hysteresis; and ranks schedule-based backup trains. Overnight itineraries use separate service dates for each leg.
 
 **Live demo:** https://fog-mode-winter-hacks-vvam11.amplify.app  
-**API:** https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com
+**API:** https://1i75nifyw2.execute-api.ap-south-1.amazonaws.com  
+
+Pre-demo and submission verification: [`docs/DEPLOY_CHECKLIST.md`](docs/DEPLOY_CHECKLIST.md) (§F).
 
 ## Why Fog Mode
 
@@ -36,7 +38,7 @@ flowchart LR
 
 - `GET /health` — Service status, RailCore / Telegram readiness, and `tripAccessTokens` API capability
 - `POST /trips` — Create monitored connection (`leg1`, `leg2`, `traveller`, `provider`, `replaySpeed`, optional `transferMinutesOverride`)
-- `GET /trips/:tripId` — Fetch trip state (supports `?tripId=` page reload recovery)
+- `GET /trips/:tripId` — Fetch trip state (`Authorization: Bearer` required; `?tripId=` reload only works in the browser that stored the token)
 - `GET /trips/:tripId/snapshots` — Last 30 `SNAP#` evaluation snapshots from DynamoDB
 - `POST /trips/:tripId/evaluate` — Trigger immediate risk evaluation
 - `POST /trips/:tripId/switch` — Switch `leg2` to a backup train from `timetable.json` and re-evaluate
@@ -74,6 +76,12 @@ aws login
 cd infra
 npm install
 npm run build
+npx cdk deploy -c alertEmail=you@example.com
+```
+
+Optional secret ARNs (Telegram / RailCore):
+
+```bash
 npx cdk deploy -c alertEmail=you@example.com -c telegramSecretArn=arn:aws:secretsmanager:ap-south-1:ACCOUNT_ID:TELEGRAM_SECRET_ARN -c railcoreSecretArn=arn:aws:secretsmanager:ap-south-1:ACCOUNT_ID:RAILCORE_SECRET_ARN
 ```
 

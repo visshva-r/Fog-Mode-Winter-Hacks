@@ -1,0 +1,20 @@
+{
+  "leg1": {
+    "trainNo": "12417",
+    "fromStation": "PRYJ",
+    "toStation": "NDLS",
+    "scheduledDepartureMinutes": 1330,
+    "scheduledArrivalMinutes": 1875
+  },
+  "leg2": {
+    "trainNo": "12011",
+    "fromStation": "NDLS",
+    "toStation": "CDG",
+    "scheduledDepartureMinutes": 1900,
+    "scheduledArrivalMinutes": 2099
+  },
+  "traveller": { "heavyLuggage": false, "elderlyOrKids": false },
+  "journeyDateIso": "2026-12-20",
+  "provider": "replay",
+  "replaySpeed": 120
+}
