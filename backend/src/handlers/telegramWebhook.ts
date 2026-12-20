@@ -10,8 +10,12 @@ import {
   type TelegramCredentials,
 } from "../services/telegramCredentials.js";
 import { tripAccessTokenMatches } from "../services/tripAccess.js";
-import { evaluateTrip, switchTripLeg2 } from "../services/tripEvaluator.js";
-import { getTrip, saveTrip } from "../store/tripStore.js";
+import {
+  evaluateTrip,
+  hasSwitchableAlternative,
+  switchTripLeg2,
+} from "../services/tripEvaluator.js";
+import { appendSnapshot, getTrip, saveTrip } from "../store/tripStore.js";
 
 type TelegramUpdate = {
   message?: { chat: { id: number }; text?: string };
@@ -113,13 +117,39 @@ export async function handler(
         ) {
           const switched = switchTripLeg2(trip, parsed.trainNo);
           if (switched) {
-            const { trip: evaluated, result } = await evaluateTrip(
-              switched,
-              await getProvider(switched.provider)
-            );
-            await saveTrip(evaluated);
-            const margin = Math.round(result.risk.expectedBufferMinutes);
-            callbackText = `Switched to ${parsed.trainNo} — ${evaluated.state}, ${margin > 0 ? "+" : ""}${margin} min buffer`;
+            try {
+              const provider = await getProvider(trip.provider);
+              if (
+                await hasSwitchableAlternative(trip, parsed.trainNo, provider)
+              ) {
+                const { trip: evaluated, result } = await evaluateTrip(
+                  switched,
+                  provider
+                );
+                await appendSnapshot(evaluated.tripId, {
+                  state: evaluated.state,
+                  leg1Delay: result.leg1Status.delayMinutes,
+                  leg2Delay: result.leg2Status.delayMinutes,
+                  uncertaintyMinutes: result.risk.uncertaintyMinutes,
+                  bufferMinutes: result.risk.expectedBufferMinutes,
+                  cancelled:
+                    result.leg1Status.cancelled || result.leg2Status.cancelled,
+                });
+                await saveTrip(evaluated);
+                const margin = Math.round(result.risk.expectedBufferMinutes);
+                callbackText = `Switched to ${parsed.trainNo} — ${evaluated.state}, ${margin > 0 ? "+" : ""}${margin} min buffer`;
+              } else {
+                callbackText =
+                  "This option no longer has enough modeled transfer margin. No switch was made.";
+              }
+            } catch (error) {
+              console.error(
+                "Telegram switch validation failed:",
+                error instanceof Error ? error.message : "unknown error"
+              );
+              callbackText =
+                "Could not verify the current transfer margin. No switch was made.";
+            }
           }
         }
       }

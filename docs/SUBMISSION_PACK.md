@@ -12,6 +12,8 @@ AI coding tools used: Cursor, Google Antigravity, and GitHub Copilot.
 
 ## Three-minute demo plan
 
+**Speak + click script (PDF):** [`DEMO_SCRIPT.pdf`](DEMO_SCRIPT.pdf) · editable sources [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) / [`DEMO_SCRIPT.html`](DEMO_SCRIPT.html)
+
 Keep the final recording under three minutes. Use the replay provider unless live provider readiness and the chosen service date have been confirmed. Do not expose credentials, AWS account identifiers, or subscriber contact details.
 
 | Time | Show |

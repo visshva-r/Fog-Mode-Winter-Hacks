@@ -8,6 +8,7 @@ import { evaluateConnectionRisk } from "../core/riskEngine.js";
 import type {
   ConnectionState,
   LegPlan,
+  ReplayScenario,
   StationTransferProfile,
   TravellerProfile,
 } from "../core/types.js";
@@ -39,6 +40,7 @@ export type TripRecord = {
   switchedLeg2TrainNo?: string;
   replayStartedAtMs?: number;
   replaySpeed?: number;
+  replayScenario?: ReplayScenario;
   createdAt: string;
   updatedAt: string;
 };
@@ -129,7 +131,9 @@ export async function evaluateTrip(
       trip.leg1.scheduledDepartureMinutes
     ),
     replayAnchor,
-    trip.replaySpeed
+    trip.replaySpeed,
+    trip.replayScenario,
+    trip.leg1.trainNo
   );
   const leg2Status = await provider.getRunStatus(
     trip.leg2.trainNo,
@@ -138,7 +142,9 @@ export async function evaluateTrip(
       trip.leg2.scheduledDepartureMinutes
     ),
     replayAnchor,
-    trip.replaySpeed
+    trip.replaySpeed,
+    trip.replayScenario,
+    trip.leg1.trainNo
   );
 
   const transfer = getTransferProfile(trip.leg1.toStation);
@@ -165,15 +171,16 @@ export async function evaluateTrip(
     leg2Status,
   });
 
-  const earliestDep =
-    trip.leg1.scheduledArrivalMinutes + Math.max(0, leg1Status.delayMinutes);
-  const alternatives = rankAlternatives(
-    timetable as TimetableEntry[],
-    trip.leg1.toStation,
-    trip.leg2.toStation,
-    earliestDep,
-    risk.transferMinutesUsed
-  ).filter((a) => a.trainNo !== trip.leg2.trainNo);
+  const earliestDep = risk.leg1ArrivalWindow.latest;
+  const alternatives = leg1Status.cancelled
+    ? []
+    : rankAlternatives(
+        timetable as TimetableEntry[],
+        trip.leg1.toStation,
+        trip.leg2.toStation,
+        earliestDep,
+        risk.transferMinutesUsed
+      ).filter((a) => a.trainNo !== trip.leg2.trainNo);
 
   const updated: TripRecord = {
     ...trip,
@@ -202,4 +209,17 @@ export async function evaluateTrip(
       leg2Status,
     },
   };
+}
+
+export async function hasSwitchableAlternative(
+  trip: TripRecord,
+  trainNo: string,
+  provider: TrainStatusProvider
+): Promise<boolean> {
+  const { result } = await evaluateTrip(trip, provider);
+  return result.alternatives.some(
+    (alternative) =>
+      alternative.trainNo === trainNo &&
+      alternative.transferMarginMinutes >= 0
+  );
 }

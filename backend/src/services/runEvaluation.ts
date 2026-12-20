@@ -14,6 +14,7 @@ export async function runEvaluationForTrip(trip: TripRecord) {
     leg2Delay: result.leg2Status.delayMinutes,
     uncertaintyMinutes: result.risk.uncertaintyMinutes,
     bufferMinutes: result.risk.expectedBufferMinutes,
+    cancelled: result.leg1Status.cancelled || result.leg2Status.cancelled,
   });
 
   if (result.alert.shouldNotify) {

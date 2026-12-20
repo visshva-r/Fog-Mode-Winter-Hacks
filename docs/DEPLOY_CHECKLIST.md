@@ -23,7 +23,7 @@ Confirm account ID (`ap-south-1`).
 
 **Deploy order:** push frontend (section **D**) → wait for Amplify green → then backend CDK. Never ship the new token-protected API while the old Amplify bundle is still live.
 
-Until `GET /health` reports `"tripAccessTokens": true`, the v2 frontend **blocks** trip creation with *“API update is still in progress…”* so you do not create trips you cannot reopen.
+Until `GET /health` reports `"tripAccessTokens": true` and `"providerDataValidation": true`, the frontend **blocks** trip creation so it cannot create trips the API cannot protect or evaluate safely.
 
 **Minimum deploy (replay demo + SNS, no Telegram/Live):**
 
@@ -102,6 +102,7 @@ Expect at least:
   "ok": true,
   "service": "fogmode",
   "tripAccessTokens": true,
+  "providerDataValidation": true,
   "liveConfigured": false,
   "telegramConfigured": false,
   "telegramStatus": "disabled"
@@ -109,6 +110,7 @@ Expect at least:
 ```
 
 `liveConfigured` / `telegramConfigured` may be `true` only after RailCore / Secrets Manager are wired.
+Confirm `replayTrainNumbers` is present; these are the only trains the synthetic replay can evaluate. `providerDataValidation: true` confirms the API rejects unsupported replay trains and incomplete Live readings.
 
 ### F.2 Amplify UI (required)
 
@@ -119,6 +121,7 @@ Confirm:
 - Three **corridor presets** (including Prayagraj → New Delhi → Chandigarh).
 - **Connection overlap** timeline and **risk history** after **Start monitoring**.
 - **Fog Replay** speed **30× / 60× / 120×**; Live remains disabled when `liveConfigured` is false.
+- A custom train outside the displayed replay coverage is rejected before a trip is created.
 - **Stop monitoring** clears the active trip UI.
 
 The shipped JS bundle name changes per build (e.g. `index-DN1as05E.js`); presence of preset/timeline copy matters more than the hash.

@@ -31,15 +31,31 @@ export class RailCoreProvider implements TrainStatusProvider {
       platform?: string;
       status?: string;
     };
-    const ageSec = data.freshness?.age_seconds ?? 900;
     const cancelled = data.status === "CANCELLED";
+    const ageSec = data.freshness?.age_seconds;
+    const delayMinutes = data.delay_minutes;
+    if (typeof ageSec !== "number" || !Number.isFinite(ageSec) || ageSec < 0) {
+      throw new Error("RailCore response is missing a valid freshness age");
+    }
+    if (cancelled) {
+      return {
+        trainNo,
+        delayMinutes: 999,
+        reportAgeMinutes: Math.round(ageSec / 60),
+        platform: data.platform,
+        lastUpdateIso: new Date().toISOString(),
+        cancelled: true,
+      };
+    }
+    if (typeof delayMinutes !== "number" || !Number.isFinite(delayMinutes)) {
+      throw new Error("RailCore response is missing a valid train delay");
+    }
     return {
       trainNo,
-      delayMinutes: cancelled ? 999 : Math.max(0, data.delay_minutes ?? 0),
+      delayMinutes: Math.max(0, delayMinutes),
       reportAgeMinutes: Math.round(ageSec / 60),
       platform: data.platform,
       lastUpdateIso: new Date().toISOString(),
-      cancelled,
     };
   }
 }

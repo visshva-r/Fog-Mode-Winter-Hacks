@@ -49,3 +49,5 @@ The station transfer values in `backend/data/stations.json` are planning assumpt
 ## Replay data
 
 `backend/data/replays/fog-day.json` is a synthetic, deterministic delay trajectory designed to exercise staleness, escalation, recovery, and backup selection. It is not a historical dataset, a forecast, or a representation of a real train run. Buffer ranges are freshness-based scenarios, not probabilities or calibrated forecasts. Backup train ranking uses timetable schedules only; live delays and operating-day validity are not checked.
+
+Replay mode supports only the train numbers present in every selected replay frame: `12303`, `12005`, `12011`, `12015`, `12029`, `12045`, `12057`, `12417`, `12419`, `12497`, and `22487`. Unsupported trains are rejected before trip creation; the provider never substitutes an invented on-time reading. Live mode also fails evaluation when RailCore omits a valid delay or freshness age.

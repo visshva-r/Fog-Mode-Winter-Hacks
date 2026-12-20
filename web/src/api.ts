@@ -40,6 +40,12 @@ export function telegramStartPayload(tripId: string): string | null {
   return token ? `${tripId}_${token}` : null;
 }
 
+let lastApiLatencyMs: number | null = null;
+
+export function getLastApiLatencyMs(): number | null {
+  return lastApiLatencyMs;
+}
+
 async function request<T>(
   path: string,
   init?: RequestInit,
@@ -56,10 +62,12 @@ async function request<T>(
     }
     headers.set("Authorization", `Bearer ${token}`);
   }
+  const started = performance.now();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers,
   });
+  lastApiLatencyMs = Math.max(1, Math.round(performance.now() - started));
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error((err as { error?: string }).error ?? res.statusText);
@@ -77,11 +85,14 @@ export type LegPlan = {
   platform?: string;
 };
 
+export type ReplayScenario = "fog_buildup" | "recovery" | "cancellation";
+
 export type Trip = {
   tripId: string;
   state: string;
   provider: "replay" | "live";
   replaySpeed?: number;
+  replayScenario?: ReplayScenario;
   monitoringActive: boolean;
   telegramConnected: boolean;
   transferMinutesOverride?: number;
@@ -130,6 +141,7 @@ export type SnapshotItem = {
   leg2Delay: number;
   uncertaintyMinutes?: number;
   bufferMinutes?: number;
+  cancelled?: boolean;
 };
 
 export async function getHealth() {
@@ -141,6 +153,10 @@ export async function getHealth() {
     telegramConfigured?: boolean;
     telegramStatus?: "ready" | "unavailable" | "disabled";
     botUsername?: string;
+    providerDataValidation?: boolean;
+    replayTrainNumbers?: string[];
+    replayScenarios?: ReplayScenario[];
+    region?: string;
   }>("/health");
 }
 
@@ -151,6 +167,7 @@ export async function createTrip(body: {
   journeyDateIso: string;
   provider: "replay" | "live";
   replaySpeed: number;
+  replayScenario?: ReplayScenario;
   transferMinutesOverride?: number;
 }) {
   ensureAccessTokenStorageAvailable();
@@ -159,6 +176,22 @@ export async function createTrip(body: {
     throw new Error(
       "The API update is still in progress. Try again after trip privacy support is enabled; no trip was created."
     );
+  }
+  if (health.providerDataValidation !== true) {
+    throw new Error(
+      "The API update is still in progress. Try again after provider data validation is enabled; no trip was created."
+    );
+  }
+  if (body.provider === "replay") {
+    const supportedTrainNumbers = health.replayTrainNumbers ?? [];
+    const unsupported = [body.leg1.trainNo, body.leg2.trainNo].filter(
+      (trainNo) => !supportedTrainNumbers.includes(trainNo.trim())
+    );
+    if (unsupported.length > 0) {
+      throw new Error(
+        `Fog Replay has no synthetic delay data for: ${unsupported.join(", ")}. Choose supported trains or use Live status if available.`
+      );
+    }
   }
   const response = await request<{
     trip: Trip;

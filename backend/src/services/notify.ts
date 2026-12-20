@@ -55,10 +55,13 @@ export async function sendTelegramAlert(
   if (!chatId) return;
   const { botToken } = await getTelegramCredentials();
 
+  const switchableAlternatives = alternatives
+    .filter((alternative) => alternative.transferMarginMinutes >= 0)
+    .slice(0, 3);
   const keyboard =
-    alternatives.length > 0
+    switchableAlternatives.length > 0
       ? {
-          inline_keyboard: alternatives.slice(0, 3).map((a) => [
+          inline_keyboard: switchableAlternatives.map((a) => [
             {
               text: `Switch to ${a.trainNo} (${formatSignedMinutes(a.transferMarginMinutes)} min)`,
               callback_data: `sw:${tripId}:${a.trainNo}`,

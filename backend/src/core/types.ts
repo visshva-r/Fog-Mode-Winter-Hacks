@@ -1,6 +1,9 @@
 /** Connection risk state for hysteresis alerts */
 export type ConnectionState = "SAFE" | "WATCH" | "AT_RISK" | "MISSED";
 
+/** Deterministic synthetic replay scenarios */
+export type ReplayScenario = "fog_buildup" | "recovery" | "cancellation";
+
 export type TravellerProfile = {
   heavyLuggage: boolean;
   elderlyOrKids: boolean;

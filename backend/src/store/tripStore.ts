@@ -14,6 +14,7 @@ export type SnapshotRecord = {
   leg2Delay: number;
   uncertaintyMinutes?: number;
   bufferMinutes?: number;
+  cancelled?: boolean;
 };
 
 const memory = new Map<string, TripRecord>();
@@ -180,6 +181,7 @@ export async function listSnapshots(
         : undefined,
     bufferMinutes:
       typeof item.bufferMinutes === "number" ? item.bufferMinutes : undefined,
+    cancelled: item.cancelled === true,
   }));
   return items.reverse();
 }

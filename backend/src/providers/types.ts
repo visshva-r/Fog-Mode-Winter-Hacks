@@ -1,4 +1,4 @@
-import type { TrainRunSnapshot } from "../core/types.js";
+import type { ReplayScenario, TrainRunSnapshot } from "../core/types.js";
 
 export type ProviderMode = "replay" | "live";
 
@@ -8,6 +8,8 @@ export interface TrainStatusProvider {
     trainNo: string,
     journeyDateIso: string,
     replayAnchorMs?: number,
-    replaySpeed?: number
+    replaySpeed?: number,
+    replayScenario?: ReplayScenario,
+    cancelledTrainNo?: string
   ): Promise<TrainRunSnapshot>;
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { formatScheduleTime } from "../core/alternatives.js";
-import type { LegPlan } from "../core/types.js";
+import type { LegPlan, ReplayScenario } from "../core/types.js";
+import { REPLAY_SCENARIOS, replayTrainNumbers } from "../providers/replay.js";
 import { getProvider } from "../services/providerFactory.js";
 import { runEvaluationForTrip } from "../services/runEvaluation.js";
 import { railCoreCredentialsReady } from "../services/railcoreCredentials.js";
@@ -11,6 +12,7 @@ import {
 } from "../services/tripAccess.js";
 import {
   evaluateTrip,
+  hasSwitchableAlternative,
   getTransferProfile,
   switchTripLeg2,
   type TripRecord,
@@ -30,6 +32,7 @@ type CreateTripBody = {
   journeyDateIso?: string;
   provider?: TripRecord["provider"];
   replaySpeed?: number;
+  replayScenario?: ReplayScenario;
   transferMinutesOverride?: number;
 };
 
@@ -173,6 +176,10 @@ export async function handleHttpRequest(
           ? "unavailable"
           : "disabled",
       botUsername: process.env.TELEGRAM_BOT_USERNAME || "fog_mode_bot",
+      providerDataValidation: true,
+      replayTrainNumbers: replayTrainNumbers(),
+      replayScenarios: REPLAY_SCENARIOS,
+      region: process.env.AWS_REGION || "ap-south-1",
     });
   }
 
@@ -235,6 +242,27 @@ export async function handleHttpRequest(
     ) {
       return json(400, { error: "provider must be replay or live." });
     }
+    if (
+      body.replayScenario !== undefined &&
+      !REPLAY_SCENARIOS.includes(body.replayScenario)
+    ) {
+      return json(400, {
+        error: `replayScenario must be one of: ${REPLAY_SCENARIOS.join(", ")}.`,
+      });
+    }
+    if ((body.provider ?? "replay") === "replay") {
+      const supportedTrainNumbers = replayTrainNumbers();
+      const unsupportedTrainNumbers = [body.leg1.trainNo, body.leg2.trainNo]
+        .map((trainNo) => trainNo.trim())
+        .filter((trainNo) => !supportedTrainNumbers.includes(trainNo));
+      if (unsupportedTrainNumbers.length > 0) {
+        return json(400, {
+          error: `Fog Replay has no synthetic delay data for: ${unsupportedTrainNumbers.join(", ")}. Choose supported trains or use Live status if available.`,
+          code: "REPLAY_TRAIN_UNSUPPORTED",
+          supportedTrainNumbers,
+        });
+      }
+    }
     const now = new Date().toISOString();
     const nowMs = Date.now();
     const { accessToken, accessTokenHash } = createTripAccessToken();
@@ -269,6 +297,10 @@ export async function handleHttpRequest(
       accessTokenHash,
       replayStartedAtMs: nowMs,
       replaySpeed: speed,
+      replayScenario:
+        (body.provider ?? "replay") === "replay"
+          ? body.replayScenario ?? "fog_buildup"
+          : undefined,
       createdAt: now,
       updatedAt: now,
     };
@@ -330,9 +362,17 @@ export async function handleHttpRequest(
       });
     }
     try {
+      const currentProvider = await getProvider(trip.provider);
+      if (!(await hasSwitchableAlternative(trip, trainNo, currentProvider))) {
+        return json(409, {
+          error:
+            "This timetable option no longer has enough modeled transfer margin. Re-evaluate the trip before switching.",
+          code: "ALTERNATIVE_UNAVAILABLE",
+        });
+      }
       const { trip: updated, result } = await evaluateTrip(
         switched,
-        await getProvider(switched.provider)
+        currentProvider
       );
       await appendSnapshot(updated.tripId, {
         state: updated.state,
@@ -340,11 +380,11 @@ export async function handleHttpRequest(
         leg2Delay: result.leg2Status.delayMinutes,
         uncertaintyMinutes: result.risk.uncertaintyMinutes,
         bufferMinutes: result.risk.expectedBufferMinutes,
+        cancelled: result.leg1Status.cancelled || result.leg2Status.cancelled,
       });
       await saveTrip(updated);
       return json(200, formatEvalPayload(updated, result));
     } catch (err) {
-      await saveTrip(switched);
       return json(503, {
         error: (err as Error).message,
         code: "PROVIDER_UNAVAILABLE",

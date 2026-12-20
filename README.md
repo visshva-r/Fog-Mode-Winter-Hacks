@@ -12,7 +12,8 @@ Pre-demo and submission verification: [`docs/DEPLOY_CHECKLIST.md`](docs/DEPLOY_C
 North India fog regularly turns tight hub transfers (Lucknow, Kanpur, Prayagraj → New Delhi → Chandigarh, Amritsar, Jaipur) into guesswork because train running updates lag by 15–60 minutes. Fog Mode refuses to collapse stale delay numbers into false certainty:
 - **Interpretable transfer-buffer ranges** combining scheduled gap, delays, traveller transfer needs, and telemetry freshness bounds; no uncalibrated connection probabilities.
 - **Hysteresis alert policy** preventing flip-flop spam while escalating immediately on train cancellation and recovering cleanly even through `AT_RISK → WATCH → SAFE`.
-- **Three checked-schedule corridors + custom itinerary editor**, **Connection Overlap Timeline**, **DynamoDB `SNAP#` Risk History Chart**, **per-trip synthetic Fog Replay (`30× / 60× / 120×`)**, **optional Live RailCore mode**, and schedule-based train switching.
+- **Three checked-schedule corridors + custom itinerary editor**, **Connection Overlap Timeline**, **DynamoDB `SNAP#` Risk History Chart**, **per-trip synthetic Fog Replay (`30× / 60× / 120×`, 3 scenarios: fog buildup, fog recovery, sudden cancellation)**, **interactive local What-if sensitivity explorer**, **English / Hindi (`EN / हिंदी`) UI toggle**, **in-app AWS telemetry drawer**, **optional Live RailCore mode**, and schedule-based train switching.
+- Replay mode accepts only trains included in its synthetic scenario; unknown trains are rejected instead of being treated as on time. Live mode rejects incomplete delay/freshness responses.
 - The replay delay frames are synthetic and deterministic, not historical or live delay observations. Buffer ranges are scenarios, not calibrated forecasts; station transfer times are planning assumptions, and backup estimates do not include live status or service-day verification. A traveler may optionally enter a personally confirmed base transfer time. Schedule sources and check date are listed in [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 
 ## Architecture
@@ -36,8 +37,8 @@ flowchart LR
 
 ## API endpoints
 
-- `GET /health` — Service status, RailCore / Telegram readiness, and `tripAccessTokens` API capability
-- `POST /trips` — Create monitored connection (`leg1`, `leg2`, `traveller`, `provider`, `replaySpeed`, optional `transferMinutesOverride`)
+- `GET /health` — Service status, RailCore / Telegram readiness, `tripAccessTokens`, `providerDataValidation`, `replayScenarios`, and `region`
+- `POST /trips` — Create monitored connection (`leg1`, `leg2`, `traveller`, `provider`, `replaySpeed`, optional `replayScenario`, optional `transferMinutesOverride`)
 - `GET /trips/:tripId` — Fetch trip state (`Authorization: Bearer` required; `?tripId=` reload only works in the browser that stored the token)
 - `GET /trips/:tripId/snapshots` — Last 30 `SNAP#` evaluation snapshots from DynamoDB
 - `POST /trips/:tripId/evaluate` — Trigger immediate risk evaluation
